@@ -28,6 +28,7 @@
   --mountain-2: #8FA8D4;
   --clay: #B4543A;
   --muted-land: #D6C8A6;
+  --track: #C4B391;
   --font-display: "Caprasimo", "Cooper Black", Georgia, serif;
   --font-body: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --step--1: 0.8125rem;
@@ -66,17 +67,15 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 }
 .screen { height: 100%; }
 
-/* ornament strip: ink ovals like a printed border */
-.ovals {
-  height: 10px;
-  background-image: radial-gradient(ellipse 5px 2.6px at center, var(--ink) 98%, transparent 100%);
-  background-size: 16px 10px;
-  background-repeat: repeat-x;
-  background-position: center;
-}
+/* ornament rule: hairline with a small star at the center */
+.rule { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.rule::before, .rule::after { content: ""; flex: 1; height: 1.5px; background: var(--ink); }
+.rule svg { width: 16px; height: 16px; flex: none; }
+/* printed double rule: outer ink line plus a fine inner line */
 .frame {
-  border: 10px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg fill='%23221D18'%3E%3Cellipse cx='15' cy='5' rx='4.2' ry='2.2'/%3E%3Cellipse cx='15' cy='25' rx='4.2' ry='2.2'/%3E%3Cellipse cx='5' cy='15' rx='2.2' ry='4.2'/%3E%3Cellipse cx='25' cy='15' rx='2.2' ry='4.2'/%3E%3Cpath d='M5 1l1.2 2.8L9 5 6.2 6.2 5 9 3.8 6.2 1 5l2.8-1.2zM25 1l1.2 2.8L29 5l-2.8 1.2L25 9l-1.2-2.8L21 5l2.8-1.2zM5 21l1.2 2.8L9 25l-2.8 1.2L5 29l-1.2-2.8L1 25l2.8-1.2zM25 21l1.2 2.8L29 25l-2.8 1.2L25 29l-1.2-2.8L21 25l2.8-1.2z'/%3E%3C/g%3E%3C/svg%3E") 10 round;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 4px var(--paper-2), inset 0 0 0 5px var(--ink-soft);
 }
 
 /* ---------- HOME ---------- */
@@ -127,9 +126,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 .icon-btn svg { width: 18px; height: 18px; }
 .topmid { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .mode-label { font-family: var(--font-display); font-size: var(--step-0); line-height: 1; }
-.dots { display: flex; gap: 5px; }
-.dots span { width: 15px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; transition: background .2s; }
-.dots span.cur { background: var(--wheat-2); transform: scale(1.15); }
+.dots { display: flex; gap: 4px; }
+.dots span { width: 14px; height: 4px; border-radius: 2px; background: var(--track); transition: background .2s, height .2s; }
+.dots span.cur { background: var(--ink); height: 5px; }
 .dots span.ok { background: var(--leaf); }
 .dots span.no { background: var(--clay); }
 .scorebox { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.05; }
@@ -322,7 +321,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         </div>
         <svg class="orn" aria-hidden="true"><use href="#star8"/></svg>
       </header>
-      <div class="ovals" aria-hidden="true"></div>
+      <div class="rule" aria-hidden="true"><svg><use href="#star8"/></svg></div>
       <div class="mode-grid" id="modeGrid"></div>
       <div class="how">
         <span><i>1</i> Look at the <b>flag</b></span>
