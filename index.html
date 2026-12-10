@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flag Match</title>
+<meta name="claude:search" content="A flag quiz game: a flag appears and you tap its country on a world map, ten flags a round. Modes for the whole world and each continent, rarer countries score more, with a day and night look in a folk-print paper style. Keeps best scores and a daily log of rounds. Similar to geography trivia and flag guessing games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +39,8 @@
   --land-edge: var(--ink);
   --wrong-bg: #E9B9A6;
   --on-accent: var(--ink);
+  --reveal: #E8508A;
+  --reveal-2: #F7A8C6;
   --track: #C4B391;
   --font-display: "Caprasimo", "Cooper Black", Georgia, serif;
   --font-body: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
@@ -213,12 +216,45 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 #map .land.active:hover { fill: var(--wheat-2); }
 #map .land.sel, #map .land.sel:hover { fill: var(--mountain); }
 #map .land.wrong, #map .land.wrong:hover { fill: var(--clay); }
-#map .land.right, #map .land.right:hover { fill: var(--wheat); animation: glow 1s ease-in-out infinite alternate; }
-@keyframes glow { from { fill: var(--wheat); } to { fill: var(--wheat-2); } }
+#map .land.right, #map .land.right:hover { fill: var(--reveal); stroke-width: 1.6px; animation: glow 1s ease-in-out infinite alternate; }
+@keyframes glow { from { fill: var(--reveal); } to { fill: var(--reveal-2); } }
+#map .mark { pointer-events: none; }
+#map .mark-ring { fill: none; stroke: var(--reveal); stroke-width: 3px; transform-box: fill-box; transform-origin: center; animation: ring 1.3s ease-out infinite; }
+#map .mark-halo { fill: none; stroke: var(--ink); stroke-width: 2.5px; }
+#map .mark-core { fill: var(--reveal); stroke: var(--ink); stroke-width: 1.5px; }
+@keyframes ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.ic-collapse { display: none; }
+#game.mapfull .ic-collapse { display: inline; }
+#game.mapfull .ic-expand { display: none; }
+
+/* fullscreen map */
+#game.mapfull .map-frame { position: fixed; inset: 0; z-index: 20; min-height: 0; background: var(--paper); }
+#game.mapfull .map-wrap { inset: 0; border: 0; border-radius: 0; }
+#game.mapfull .topbar, #game.mapfull .map-hint, #game.mapfull .flag-card .orn, #game.mapfull .flag-label { display: none; }
+#game.mapfull .flag-card {
+  position: fixed; z-index: 25; padding: 6px 10px; gap: 8px;
+  top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
+}
+#game.mapfull .flag-stack { gap: 4px; }
+#game.mapfull .flag-sticker { height: 52px; box-shadow: 3px 3px 0 var(--hard); }
+#game.mapfull .zoom-ctl { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+#game.mapfull .answer {
+  position: fixed; z-index: 25; min-height: 48px; background: var(--paper-2);
+  left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+}
+#game.mapfull .answer.has { background: var(--mountain-2); }
+#game.mapfull .answer.right { background: var(--lime); }
+#game.mapfull .answer.wrong { background: var(--wrong-bg); }
+#game.mapfull .submit {
+  position: fixed; z-index: 25; width: auto; margin: 0;
+  left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
 #map circle.dot { stroke: var(--ink); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: var(--paper-2); cursor: pointer; }
 #map circle.dot.sel { fill: var(--mountain); }
 #map circle.dot.wrong { fill: var(--clay); }
-#map circle.dot.right { fill: var(--wheat); }
+#map circle.dot.right { fill: var(--reveal); }
 #map circle.dot.muted { display: none; }
 .zoom-ctl { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .zoom-ctl .icon-btn { width: 34px; height: 34px; box-shadow: 2px 2px 0 var(--hard); }
@@ -314,6 +350,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   --muted-edge: #5E3058;
   --wrong-bg: #FF7A5C;
   --on-accent: #2A0E2A;
+  --reveal: #FCEBD2;
+  --reveal-2: #FFFFFF;
   --t0: #E8401C;
   --t1: #F06A24;
   --t2: #C42F1A;
@@ -331,16 +369,96 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 :root[data-night] .answer.right .tag { color: var(--on-accent); }
 :root[data-night] .answer.has .tag { color: #CFE0FF; }
 :root[data-night] #map .land.active:hover { fill: #FFC46B; }
-:root[data-night] #map .land.right, :root[data-night] #map .land.right:hover { fill: var(--ink); }
 :root[data-night] #map circle.dot { fill: var(--ink); stroke: var(--paper); }
-:root[data-night] #map circle.dot.right { fill: #FFFFFF; }
 :root[data-night] #map .land.wrong, :root[data-night] #map .land.wrong:hover { fill: var(--hard); stroke: var(--clay); }
 :root[data-night] .submit.next { color: var(--ink); }
 :root[data-night] .flag-sticker { box-shadow: 4px 4px 0 var(--wheat); }
 :root[data-night] .birds { color: var(--ink); }
-@keyframes glow-night { from { fill: var(--ink); } to { fill: #FFFFFF; } }
-:root[data-night] #map .land.right { animation-name: glow-night; }
 .theme-btn { position: absolute; top: 4px; right: 0; z-index: 3; }
+
+/* ---------- MULTIPLAYER ---------- */
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 2.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper-2); box-shadow: 0 4px 0 var(--hard); }
+.seg button { min-height: 48px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-display); font-size: var(--step-0); color: var(--ink); }
+.seg button + button { border-left: 2.5px solid var(--ink); }
+.seg button.on { background: var(--wheat); }
+.mp-card { background: var(--paper-2); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 460px; width: 100%; margin: 0 auto; }
+.fld { display: flex; flex-direction: column; gap: 6px; }
+.fld span { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft); font-weight: 600; }
+.mp-card input { font: 600 16px var(--font-body); min-height: 50px; padding: 0 14px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); width: 100%; }
+.mp-card input:focus-visible { outline: 3px solid var(--mountain); outline-offset: 2px; }
+.or { display: flex; align-items: center; gap: 10px; font-size: var(--step--1); color: var(--ink-soft); }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1.5px dotted var(--ink-soft); }
+.join-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.join-row input { font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+.join-row .btn2 { padding: 0 24px; }
+.mp-err { color: var(--clay); font-weight: 600; font-size: var(--step--1); min-height: 1em; }
+.mp-err:empty { display: none; }
+.mp-note { margin: 0; font-size: var(--step--1); color: var(--ink-soft); }
+.btn2:disabled { opacity: .55; cursor: wait; }
+.room-card { background: var(--paper-2); padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.room-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-soft); font-weight: 600; }
+.room-code { font-family: var(--font-display); font-size: var(--step-4); line-height: 1; letter-spacing: .12em; }
+.room-card .btn2 { padding: 0 22px; }
+.room-note { font-size: var(--step--1); color: var(--ink-soft); }
+.lobby-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lp { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--hard); min-width: 0; }
+.lp.empty { border-style: dashed; box-shadow: none; background: transparent; color: var(--ink-soft); border-color: var(--ink-soft); }
+.lp .av, .chip .av { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; }
+.lp .nm { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-soft); }
+.lobby-mode h3 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); }
+.mode-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-chips button { min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper-2); cursor: pointer; font: 600 var(--step--1) var(--font-body); color: var(--ink); }
+.mode-chips button.on { background: var(--mountain); color: var(--paper-2); }
+.mode-chips button:disabled { cursor: default; }
+.mode-chips button:disabled:not(.on) { opacity: .45; }
+.mp-bar, .mp-timer { display: none; }
+#game.mp .dots { display: none; }
+#game.mp .mp-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chip .av { width: 20px; height: 20px; font-size: 10px; border-width: 1.5px; position: relative; }
+.chip.done .av::after { content: "✓"; position: absolute; right: -6px; top: -6px; width: 13px; height: 13px; border-radius: 50%; background: var(--lime); color: var(--ink); border: 1.5px solid var(--ink); font-size: 8px; display: grid; place-items: center; }
+#game.mp .mp-timer { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mp-timer .bar { flex: 1; height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper); }
+.mp-timer .bar b { display: block; height: 100%; background: var(--leaf); transition: width .25s linear; }
+.mp-timer.low .bar b { background: var(--clay); }
+.mp-timer.low { color: var(--clay); }
+#game.mp.mapfull .flag-stack { min-width: 140px; }
+.answer .mpline { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 12px; }
+.answer .mpline i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); margin-right: 4px; vertical-align: -1px; }
+#podHead .pts { font-size: var(--step-3); margin: 8px 0 4px; text-wrap: balance; }
+.pod-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pod-list li { display: grid; grid-template-columns: 34px 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--hard); }
+.pod-list li.first { background: var(--wheat-2); }
+.pod-list .rk { font-family: var(--font-display); font-size: var(--step-1); text-align: center; }
+.pod-list .nm { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-list .nm small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-soft); }
+.pod-list .sc { font-family: var(--font-display); font-size: var(--step-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pod-list .av { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; }
+
+/* ---------- DAILY LOG ---------- */
+#log { overflow-y: auto; padding-bottom: 24px; }
+.log-inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.log-head { display: flex; align-items: center; gap: 12px; }
+.log-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); }
+.log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.log-btn svg { width: 18px; height: 18px; }
+.log-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.log-sum div { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; text-align: center; }
+.log-sum b { display: block; font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+.log-sum span { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+.log-days { display: flex; flex-direction: column; gap: 12px; }
+.log-day { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 3px 3px 0 var(--hard); }
+.log-day header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1.5px dotted var(--ink-soft); padding-bottom: 6px; margin-bottom: 4px; }
+.log-day h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); }
+.log-day header small { font-size: var(--step--1); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.log-day ol { list-style: none; margin: 0; padding: 0; }
+.log-day li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 5px 0; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.log-day li .t { color: var(--ink-soft); white-space: nowrap; }
+.log-day li .m { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-day li .s { font-weight: 600; text-align: right; }
+.log-day li.top .s::before { content: "★ "; color: var(--clay); }
+.log-empty { text-align: center; color: var(--ink-soft); border: 2px dashed var(--ink-soft); border-radius: 14px; padding: 28px 16px; }
 
 @media (max-width: 640px) {
   .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -402,8 +520,26 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <svg class="orn" aria-hidden="true"><use href="#star8"/></svg>
       </header>
       <div class="rule" aria-hidden="true"><svg><use href="#star8"/></svg></div>
+      <div class="seg" role="tablist" aria-label="Players">
+        <button id="tabSolo" class="on" role="tab" aria-selected="true">Single player</button>
+        <button id="tabMulti" role="tab" aria-selected="false">Multiplayer</button>
+      </div>
       <div class="mode-grid" id="modeGrid"></div>
-      <div class="how">
+      <div class="mp-pane" id="multiPane" hidden>
+        <div class="mp-card frame">
+          <label class="fld"><span>Your name</span><input id="mpName" maxlength="14" autocomplete="nickname" placeholder="e.g. Deniz"></label>
+          <button class="btn2 primary" id="mpCreate">Create a room</button>
+          <div class="or"><span>or join a friend's room</span></div>
+          <div class="join-row">
+            <input id="mpCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code">
+            <button class="btn2" id="mpJoin">Join</button>
+          </div>
+          <div class="mp-err" id="mpErr" role="alert"></div>
+          <p class="mp-note">Up to 4 players. Everyone gets the same 10 flags at the same time, 25 seconds each. Rare countries and quick answers score more.</p>
+        </div>
+      </div>
+      <button class="btn2 log-btn" id="logBtnHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Daily log</button>
+      <div class="how" id="howSolo">
         <span><i>1</i> Look at the <b>flag</b></span>
         <span><i>2</i> Tap a <b>country</b></span>
         <span><i>3</i> Press <b>Submit</b></span>
@@ -420,6 +556,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       <div class="topmid">
         <div class="mode-label" id="modeLabel">Whole World</div>
         <div class="dots" id="dots"></div>
+        <div class="mp-bar" id="mpBar"></div>
       </div>
       <div class="scorebox"><b id="scoreVal">0</b><small>points</small></div>
     </div>
@@ -428,6 +565,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       <svg class="orn" aria-hidden="true"><use href="#flower"/></svg>
       <div class="flag-stack">
         <div class="flag-label" id="flagLabel">Flag 1 of 10</div>
+        <div class="mp-timer" id="mpTimer" aria-live="off"><span class="bar"><b id="mpTimerFill"></b></span><span id="mpTimerTxt"></span></div>
         <div class="rarity" id="rarity"></div>
         <div class="flag-sticker" id="flagSticker"><img id="flagImg" alt="Mystery flag"></div>
       </div>
@@ -440,17 +578,65 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       <div class="map-wrap" id="mapWrap">
         <svg id="map" role="img" aria-label="World map. Tap a country to pick it."></svg>
         <div class="zoom-ctl">
+          <button class="icon-btn" id="zFull" aria-label="Full screen map" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="ic-expand"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="ic-collapse"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
           <button class="icon-btn" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
           <button class="icon-btn" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
           <button class="icon-btn" id="zReset" aria-label="Reset map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button>
           <button class="icon-btn" id="themeBtnGame" aria-label="Night mode"><svg viewBox="0 0 24 24" fill="currentColor"><path class="ic-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><g class="ic-sun" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></button>
           <button class="icon-btn" id="soundBtn" aria-label="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="soundWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
         </div>
-        <div class="map-hint">Scroll or pinch to zoom · drag to move</div>
+        <div class="map-hint">Pinch or scroll to zoom · drag to move · ⤢ for full screen</div>
       </div>
     </div>
 
     <button class="submit" id="submitBtn" disabled>Submit</button>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen" hidden>
+    <div class="log-inner">
+      <div class="log-head">
+        <button class="icon-btn" id="lobbyLeave" aria-label="Leave room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2>Room</h2>
+      </div>
+      <div class="room-card frame">
+        <div class="room-lbl">Room code</div>
+        <div class="room-code" id="roomCode">----</div>
+        <button class="btn2" id="shareBtn">Share invite link</button>
+        <div class="room-note" id="shareNote">Friends open the link, or type the code under Multiplayer.</div>
+      </div>
+      <div class="lobby-players" id="lobbyPlayers"></div>
+      <div class="lobby-mode">
+        <h3>Map</h3>
+        <div class="mode-chips" id="modeChips"></div>
+      </div>
+      <button class="submit" id="startBtn">Start game</button>
+    </div>
+  </section>
+
+  <!-- PODIUM -->
+  <section id="podium" class="screen" hidden>
+    <div class="res-inner">
+      <div class="res-head frame" id="podHead"></div>
+      <ol class="pod-list" id="podList"></ol>
+      <div class="res-actions">
+        <button class="btn2" id="podLeave">Leave room</button>
+        <button class="btn2 primary" id="podAgain">Play again</button>
+      </div>
+      <div class="rev-list" id="podRev"></div>
+    </div>
+  </section>
+
+  <!-- DAILY LOG -->
+  <section id="log" class="screen" hidden>
+    <div class="log-inner">
+      <div class="log-head">
+        <button class="icon-btn" id="logBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2>Daily log</h2>
+      </div>
+      <div class="log-sum" id="logSum"></div>
+      <div class="log-days" id="logDays"></div>
+    </div>
   </section>
 
   <!-- RESULTS -->
@@ -463,6 +649,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       </div>
       <div class="rev-list" id="revList"></div>
       <div class="history" id="history"></div>
+      <button class="btn2 log-btn" id="logBtnRes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Daily log</button>
     </div>
   </section>
 </div>
@@ -474,6 +661,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 <script>
   window.addEventListener('error', e => {
     if (!e.message && !(e.target && e.target.tagName === 'SCRIPT')) return;
+    if (e.target && e.target.dataset && e.target.dataset.soft) return; // multiplayer scripts report their own errors
     const b = document.createElement('div'); b.className = 'err';
     b.textContent = 'Something broke: ' + (e.message || 'a file failed to load') + '. Send a screenshot of this to fix it.';
     document.body.appendChild(b);
@@ -527,6 +715,11 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   const STORE_KEY = 'flagmatch:v2';
   let store = { best: {}, history: {}, sound: true, night: false };
   try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s) store = Object.assign(store, s); } catch (e) {}
+  // Every finished round, newest first. Older saves only had per-mode history, so seed the log from it once.
+  if (!Array.isArray(store.log)) {
+    store.log = Object.entries(store.history || {}).flatMap(([mode, list]) => list.map(h => ({ ...h, mode })))
+      .sort((a, b) => b.at - a.at);
+  }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} };
 
   /* ---------- sound ---------- */
@@ -610,28 +803,80 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }
 
   function show(id) {
-    ['home', 'game', 'results'].forEach(s => { $(s).hidden = s !== id; });
+    ['home', 'game', 'results', 'log', 'lobby', 'podium'].forEach(s => { $(s).hidden = s !== id; });
   }
+  function setHomeTab(multi) {
+    $('tabSolo').classList.toggle('on', !multi); $('tabMulti').classList.toggle('on', multi);
+    $('tabSolo').setAttribute('aria-selected', String(!multi)); $('tabMulti').setAttribute('aria-selected', String(multi));
+    $('modeGrid').hidden = multi; $('howSolo').hidden = multi; $('multiPane').hidden = !multi;
+  }
+  $('tabSolo').onclick = () => setHomeTab(false);
+  $('tabMulti').onclick = () => setHomeTab(true);
+
+  /* ---------- daily log ---------- */
+  const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const MODE_NAME = Object.fromEntries(MODES.map(m => [m.key, m.name]));
+  let logFrom = 'home';
+  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+  function renderLog() {
+    const log = store.log || [];
+    const days = new Map();
+    log.forEach(g => { const k = dayKey(g.at); if (!days.has(k)) days.set(k, []); days.get(k).push(g); });
+    // streak: consecutive days with at least one round, ending today or yesterday
+    let streak = 0;
+    const d = new Date(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+    while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
+    const best = log.reduce((m, g) => Math.max(m, g.score), 0);
+    $('logSum').innerHTML = `<div><b>${days.size}</b><span>Days played</span></div><div><b>${streak}</b><span>Day streak</span></div><div><b>${best}</b><span>Best round</span></div>`;
+    if (!log.length) { $('logDays').innerHTML = '<div class="log-empty">No rounds yet. Finish a round and it shows up here, grouped by day.</div>'; return; }
+    const today = dayKey(Date.now()), yd = new Date(); yd.setDate(yd.getDate() - 1);
+    const label = k => k === today ? 'Today' : k === dayKey(yd) ? 'Yesterday'
+      : new Date(k + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: k.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' });
+    const time = t => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    $('logDays').innerHTML = [...days].map(([k, games]) => {
+      const top = Math.max(...games.map(g => g.score));
+      const total = games.reduce((s, g) => s + g.score, 0);
+      return `<section class="log-day"><header><h3>${label(k)}</h3><small>${games.length} round${games.length > 1 ? 's' : ''} · best ${top} · total ${total} pts</small></header>
+        <ol>${games.map(g => `<li class="${g.score === top ? 'top' : ''}"><span class="t">${time(g.at)}</span><span class="m">${MODE_NAME[g.mode] || g.mode}${g.mp ? ` · ${ord(g.place)} of ${g.mp}` : ''}</span><span>${g.correct}/10</span><span class="s">${g.score} pts</span></li>`).join('')}</ol></section>`;
+    }).join('');
+  }
+  function openLog(from) { logFrom = from; renderLog(); show('log'); $('log').scrollTop = 0; }
 
   /* ---------- map ---------- */
   const svg = d3.select('#map');
   const gRoot = svg.append('g'), gLand = gRoot.append('g'), gDots = gRoot.append('g');
-  let zoom, mapW = 0, mapH = 0, mapVW = 0, curK = 1, pathGen, homeT = d3.zoomIdentity;
+  // The answer marker lives outside the zoomed group so it keeps the same size on screen.
+  const gMark = svg.append('g').attr('class', 'mark').style('display', 'none');
+  gMark.append('circle').attr('class', 'mark-ring').attr('r', 18);
+  gMark.append('circle').attr('class', 'mark-halo').attr('r', 11);
+  gMark.append('circle').attr('class', 'mark-core').attr('r', 5);
+  let zoom, mapW = 0, mapH = 0, mapVW = 0, curK = 1, curT = d3.zoomIdentity, pathGen, proj, homeT = d3.zoomIdentity;
+  let gesturing = false, pendingBuild = false, markXY = null;
   const DOT_R = 4.5;
 
   function inMode(d) { return d.cid && BY_ID[d.cid] && (!G.mode.cont || BY_ID[d.cid].cont === G.mode.cont); }
 
-  function buildMap() {
+  // The map point under the middle of the screen, and how far in we are, so a rebuild can put the view back.
+  function viewState() {
+    if (!proj || !mapW) return null;
+    const ll = proj.invert(curT.invert([mapW / 2, mapH / 2]));
+    return ll && isFinite(ll[0]) ? { ll, s: proj.scale() * curT.k } : null;
+  }
+
+  function buildMap(keepView) {
+    if (gesturing) { pendingBuild = true; return; }
+    const prev = keepView ? viewState() : null;
     const el = $('mapWrap');
     mapW = el.clientWidth; mapH = el.clientHeight;
-    if (!mapW || !mapH) { requestAnimationFrame(() => { if (!$('game').hidden) buildMap(); }); return; }
-    svg.attr('viewBox', `0 0 ${mapW} ${mapH}`);
+    if (!mapW || !mapH) { requestAnimationFrame(() => { if (!$('game').hidden) buildMap(keepView); }); return; }
+    // No viewBox: one SVG unit is one CSS pixel, so a small height change (a phone's address bar) only shows a bit more map.
+    svg.attr('viewBox', null);
     // On narrow screens draw the map wider than the box (filling its height) and let the player pan sideways.
     const unit = d3.geoPath(makeProjection(G.mode, 1000, 1000, 0));
     const ub = G.mode.cont ? unit.bounds(bboxGeo(G.mode.bbox)) : unit.bounds({ type: 'FeatureCollection', features: feats });
     const aspect = (ub[1][0] - ub[0][0]) / (ub[1][1] - ub[0][1]);
     mapVW = Math.max(mapW, Math.min(mapH * aspect * .95, mapW * 2.4));
-    const proj = makeProjection(G.mode, mapVW, mapH);
+    proj = makeProjection(G.mode, mapVW, mapH);
     pathGen = d3.geoPath(proj);
     homeT = d3.zoomIdentity.translate(-(mapVW - mapW) / 2, 0);
     gLand.selectAll('path').data(feats).join('path')
@@ -644,15 +889,48 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       .attr('class', 'dot')
       .attr('cx', d => pathGen.centroid(d)[0]).attr('cy', d => pathGen.centroid(d)[1])
       .on('click', (e, d) => onPick(d));
-    zoom = d3.zoom().scaleExtent([1, G.mode.cont ? 24 : 48])
+    const maxK = G.mode.cont ? 24 : 48;
+    zoom = d3.zoom().scaleExtent([1, maxK])
       .extent([[0, 0], [mapW, mapH]]).translateExtent([[0, 0], [mapVW, mapH]])
+      .on('start', e => { if (e.sourceEvent) gesturing = true; })
       .on('zoom', e => {
-        gRoot.attr('transform', e.transform); curK = e.transform.k;
+        curT = e.transform; curK = curT.k;
+        gRoot.attr('transform', curT);
         gDots.selectAll('circle').attr('r', DOT_R / curK);
+        placeMark();
+      })
+      .on('end', () => {
+        gesturing = false;
+        if (pendingBuild) { pendingBuild = false; buildMap(true); }
       });
     svg.call(zoom).on('dblclick.zoom', null);
-    svg.call(zoom.transform, homeT);
+    let start = homeT;
+    if (prev) {
+      const k = Math.max(1, Math.min(maxK, prev.s / proj.scale()));
+      const p = proj(prev.ll);
+      if (p) start = zoom.constrain()(d3.zoomIdentity.translate(mapW / 2 - p[0] * k, mapH / 2 - p[1] * k).scale(k), [[0, 0], [mapW, mapH]], [[0, 0], [mapVW, mapH]]);
+    }
+    svg.call(zoom.transform, start);
     paintMap();
+  }
+
+  // Pin the right answer: the middle of the country's biggest piece of land.
+  function answerAnchor(cid) {
+    let best = null, bestA = -1;
+    feats.filter(f => f.cid === cid).forEach(f => {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      polys.forEach(c => {
+        const g = { type: 'Polygon', coordinates: c }, a = d3.geoArea(g);
+        if (a > bestA) { bestA = a; best = g; }
+      });
+    });
+    const xy = best && pathGen.centroid(best);
+    return xy && isFinite(xy[0]) ? xy : null;
+  }
+  function placeMark() {
+    if (!markXY) { gMark.style('display', 'none'); return; }
+    const [x, y] = curT.apply(markXY);
+    gMark.style('display', null).attr('transform', `translate(${x},${y})`);
   }
 
   function paintMap() {
@@ -665,6 +943,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       this.classList.remove('sel', 'wrong', 'right');
       const s = st(d); if (s) this.classList.add(s);
     }).raise();
+    markXY = G.phase === 'feedback' && G.right ? answerAnchor(G.right) : null;
+    placeMark();
   }
 
   function zoomToCountry(cid) {
@@ -684,16 +964,29 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   $('zIn').onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1.8);
   $('zOut').onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.8);
   $('zReset').onclick = () => svg.transition().duration(400).call(zoom.transform, homeT);
+
+  // Fullscreen map: the map takes the whole screen, the flag, your pick and Submit float on top of it.
+  function setFull(on) {
+    $('game').classList.toggle('mapfull', on);
+    $('zFull').setAttribute('aria-label', on ? 'Exit full screen map' : 'Full screen map');
+    $('zFull').setAttribute('aria-pressed', on ? 'true' : 'false');
+    requestAnimationFrame(() => buildMap(true));
+  }
+  $('zFull').onclick = () => setFull(!$('game').classList.contains('mapfull'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('game').classList.contains('mapfull')) setFull(false); });
   $('soundBtn').onclick = () => { store.sound = !store.sound; save(); paintSound(); if (store.sound) sfx.pick(); };
 
+  // Rebuild only when the box really changes shape (rotation, full screen), and keep the player's view when it does.
+  // Height wobble from a phone's address bar showing and hiding is ignored, which is what used to reset the zoom mid-pan.
   let rT;
   new ResizeObserver(() => {
     if ($('game').hidden) return;
     clearTimeout(rT);
     rT = setTimeout(() => {
       const el = $('mapWrap');
-      if (el.clientWidth !== mapW || el.clientHeight !== mapH) buildMap();
-    }, 120);
+      const w = el.clientWidth, h = el.clientHeight;
+      if (w !== mapW || Math.abs(h - mapH) > Math.max(120, mapH * .25)) buildMap(true);
+    }, 150);
   }).observe($('mapWrap'));
 
   /* ---------- game ---------- */
@@ -715,7 +1008,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const keep = Math.max(0, Math.min(60, mode.pool.length - ROUND));
     store.recent[mode.key] = queue.map(c => c.id).concat([...recent]).slice(0, keep);
     save();
-    Object.assign(G, { mode, queue, i: 0, score: 0, results: [] });
+    Object.assign(G, { mode, queue, i: 0, score: 0, results: [], mp: false, mpRound: null });
+    $('game').classList.remove('mp');
     $('modeLabel').textContent = mode.name;
     $('mapWrap').querySelector('svg').setAttribute('aria-label', mode.name + ' map. Tap a country to pick it.');
     show('game');
@@ -764,8 +1058,13 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         a.innerHTML = `<div class="fb"><span class="big">Correct! That's ${BY_ID[r.id].name}</span><span class="sm">+${r.pts} points: ${r.base} ${RARITY[BY_ID[r.id].tier].label.toLowerCase()} country${r.bonus ? ` + ${r.bonus} speed` : ''}</span></div>`;
       } else {
         a.classList.add('wrong');
-        a.innerHTML = `<div class="fb"><span class="big">This is the flag of ${BY_ID[r.id].name}</span><span class="sm">You picked <s>${BY_ID[r.pick].name}</s>. ${BY_ID[r.id].name} is lit up on the map.</span></div>`;
+        a.innerHTML = `<div class="fb"><span class="big">This is the flag of ${BY_ID[r.id].name}</span><span class="sm">${r.pick ? `You picked <s>${BY_ID[r.pick].name}</s>.` : 'Time ran out.'} ${BY_ID[r.id].name} is pinned on the map.</span></div>`;
       }
+      if (G.mp && G.mpLine) a.querySelector('.fb').insertAdjacentHTML('beforeend', `<div class="mpline">${G.mpLine}</div>`);
+    } else if (G.mp && G.phase === 'wait') {
+      a.classList.add('has');
+      a.innerHTML = G.sel ? `<span class="tag">Locked in · waiting for the others</span><span class="pick">${BY_ID[G.sel].name}</span>`
+        : `<span class="tag">Time's up</span><span class="pick">No answer</span>`;
     } else if (G.sel) {
       a.classList.add('has');
       a.innerHTML = `<span class="tag">Your pick</span><span class="pick">${BY_ID[G.sel].name}</span>`;
@@ -776,6 +1075,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 
   function paintSubmit() {
     const b = $('submitBtn');
+    if (G.mp) return paintMpSubmit();
     b.classList.toggle('next', G.phase === 'feedback');
     if (G.phase === 'feedback') { b.disabled = false; b.textContent = G.i === ROUND - 1 ? 'See results' : 'Next flag'; }
     else { b.disabled = !G.sel; b.textContent = 'Submit'; }
@@ -803,6 +1103,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }
 
   function submit() {
+    if (G.mp) return mpSubmit();
     if (G.phase === 'feedback') {
       if (G.i === ROUND - 1) return finish();
       G.i++; return nextFlag();
@@ -838,6 +1139,16 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     if (e.key === 'Enter' && !$('submitBtn').disabled && document.activeElement !== $('quitBtn')) { e.preventDefault(); submit(); }
   });
 
+  function revHTML(results) {
+    return results.filter(Boolean).map(r => {
+      const c = BY_ID[r.id];
+      return `<div class="rev ${r.ok ? 'ok' : 'no'}"><img src="${flagURL(c.cc)}" alt="">
+        <div class="nm">${c.name}${r.ok ? '' : `<small>${r.pick ? 'you said ' + BY_ID[r.pick].name : 'no answer'}</small>`}</div>
+        <div class="mk" aria-label="${r.ok ? 'correct' : 'wrong'}">${r.ok ? '✓' : '✕'}</div>
+        <div class="rp">${RARITY[c.tier].label}${r.ok ? ` · +${r.pts}` : ''}</div></div>`;
+    }).join('');
+  }
+
   function finish() {
     const key = G.mode.key;
     const correct = G.results.filter(r => r.ok).length;
@@ -846,6 +1157,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const entry = { score: G.score, correct, at: Date.now() };
     if (isBest) store.best[key] = entry;
     (store.history[key] = store.history[key] || []).unshift(entry);
+    store.log.unshift({ ...entry, mode: key });
+    store.log = store.log.slice(0, 2000);
     store.history[key] = store.history[key].slice(0, 8);
     save();
 
@@ -856,39 +1169,404 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       <div class="frac">${correct} of ${ROUND} flags right</div>
       <div class="prev">${isBest ? (prev ? `Previous best: ${prev.score} pts` : 'First round in this mode') : `Best: ${prev.score} pts · ${prev.correct}/10`}</div>
       ${isBest ? '<div class="stamp">New<br>best!</div>' : ''}`;
-    $('revList').innerHTML = G.results.map(r => {
-      const c = BY_ID[r.id];
-      return `<div class="rev ${r.ok ? 'ok' : 'no'}"><img src="${flagURL(c.cc)}" alt="">
-        <div class="nm">${c.name}${r.ok ? '' : `<small>you said ${BY_ID[r.pick].name}</small>`}</div>
-        <div class="mk" aria-label="${r.ok ? 'correct' : 'wrong'}">${r.ok ? '✓' : '✕'}</div>
-        <div class="rp">${RARITY[c.tier].label}${r.ok ? ` · +${r.pts}` : ''}</div></div>`;
-    }).join('');
+    $('revList').innerHTML = revHTML(G.results);
     const hist = store.history[key] || [];
     const fmt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     $('history').innerHTML = hist.length ? `<h3>Recent ${G.mode.name} rounds</h3><ol>${hist.map(h =>
       `<li class="${store.best[key] && h.at === store.best[key].at ? 'best' : ''}"><span class="when">${fmt(h.at)}</span><span>${h.correct}/10</span><span>${h.score} pts</span></li>`).join('')}</ol>` : '';
+    $('game').classList.remove('mapfull');
     show('results');
     $('results').scrollTop = 0;
     if (isBest) { setTimeout(sfx.best, 300); setTimeout(() => burst(head), 350); }
   }
 
-  $('quitBtn').onclick = () => { renderHome(); show('home'); };
+  $('quitBtn').onclick = () => { $('game').classList.remove('mapfull'); if (G.mp) mpLeave(); renderHome(); show('home'); };
   $('toModes').onclick = () => { renderHome(); show('home'); };
   $('againBtn').onclick = () => startGame(G.mode);
+  $('logBtnHome').onclick = () => openLog('home');
+  $('logBtnRes').onclick = () => openLog('results');
+  $('logBack').onclick = () => { if (logFrom === 'home') renderHome(); show(logFrom); };
 
-  let downAt = null;
-  $('map').addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+  let downAt = null, multi = false;
+  const fingers = new Set();
+  $('map').addEventListener('pointerdown', e => { fingers.add(e.pointerId); if (fingers.size > 1) multi = true; downAt = [e.clientX, e.clientY]; });
+  $('map').addEventListener('pointercancel', e => { fingers.delete(e.pointerId); if (!fingers.size) multi = false; });
   $('map').addEventListener('pointerup', e => {
+    fingers.delete(e.pointerId);
+    const wasMulti = multi; if (!fingers.size) multi = false;
+    if (wasMulti) return;
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const d = el && el.__data__;
     if (d && d.cid) onPick(d);
   });
 
+  /* ---------- multiplayer (Firebase Realtime Database) ---------- */
+  // Rooms live at rooms/{CODE}. Every player writes only their own answer; the host (or, if the host
+  // stalls, anyone) moves the room on: pick -> reveal -> next flag -> done.
+  // Public web config: it only names the project. Access is controlled by the database rules.
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyD0XDGan1YnKOQFzt84ItJ2NgagFvbkjvw',
+    authDomain: 'flag-match-ffa48.firebaseapp.com',
+    databaseURL: 'https://flag-match-ffa48-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId: 'flag-match-ffa48',
+    appId: '1:356461920325:web:2de4720328b2d58a16232c',
+  };
+  const MP_MAX = 4, MP_SECS = 25, MP_REVEAL_SECS = 6;
+  const MP_COLORS = ['#E8508A', '#5878B2', '#D98A1F', '#4F7A2A'];
+  const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const MP = { db: null, uid: null, code: null, ref: null, room: null, me: null, offset: 0, tick: null, hostT: null, isHost: false, logged: '' };
+  const now = () => Date.now() + MP.offset;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TS = () => firebase.database.ServerValue.TIMESTAMP;
+  const avatar = p => `<span class="av" style="background:${MP_COLORS[p.color] || MP_COLORS[0]}">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+
+  function loadScript(src) {
+    return new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = src; s.dataset.soft = '1';
+      s.onload = ok; s.onerror = () => no(new Error('Could not reach the multiplayer server. Check your connection.'));
+      document.head.appendChild(s);
+    });
+  }
+  async function mpInit() {
+    if (MP.db) return;
+    if (!FIREBASE_CONFIG) throw new Error('Multiplayer is not switched on yet.');
+    const v = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    if (!window.firebase) {
+      await loadScript(v + 'firebase-app-compat.js');
+      await Promise.all([loadScript(v + 'firebase-auth-compat.js'), loadScript(v + 'firebase-database-compat.js')]);
+    }
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const cred = await firebase.auth().signInAnonymously();
+    MP.uid = cred.user.uid;
+    MP.db = firebase.database();
+    MP.db.ref('.info/serverTimeOffset').on('value', s => { MP.offset = s.val() || 0; });
+    // A phone that drops off for a moment gets removed by onDisconnect; put it back when it reconnects.
+    MP.db.ref('.info/connected').on('value', s => {
+      if (!s.val() || !MP.ref || !MP.me) return;
+      const me = MP.ref.child('players/' + MP.uid);
+      me.onDisconnect().remove();
+      me.transaction(p => p || MP.me);
+    });
+  }
+
+  function myName() {
+    const n = $('mpName').value.trim().slice(0, 14);
+    if (!n) { $('mpName').focus(); throw new Error('Type your name first.'); }
+    store.name = n; save();
+    return n;
+  }
+
+  async function mpCreate() {
+    const name = myName();
+    await mpInit();
+    for (let tries = 0; tries < 8; tries++) {
+      const code = Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
+      const me = { name, color: 0, joined: Date.now() };
+      // Take the code only if it is free (or left over from a game more than 6 hours old).
+      const res = await MP.db.ref('rooms/' + code).transaction(cur => (cur && cur.created > Date.now() - 6 * 3600e3) ? undefined
+        : { host: MP.uid, mode: 'world', state: 'lobby', round: 0, created: Date.now(), players: { [MP.uid]: me } });
+      if (res.committed) { MP.me = me; return mpEnter(code); }
+    }
+    throw new Error('Could not make a room. Try again.');
+  }
+
+  async function mpJoin(raw) {
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 4) throw new Error('Room codes have 4 letters.');
+    const name = myName();
+    await mpInit();
+    let why = '', me = null;
+    const res = await MP.db.ref('rooms/' + code).transaction(cur => {
+      why = ''; me = null;
+      if (!cur) { why = 'No room with that code. Check it with your friend.'; return null; }
+      const ps = cur.players || {};
+      if (ps[MP.uid]) { me = Object.assign({}, ps[MP.uid], { name }); ps[MP.uid] = me; cur.players = ps; return cur; }
+      if (Object.keys(ps).length >= MP_MAX) { why = 'That room is full (4 players).'; return; }
+      const used = new Set(Object.values(ps).map(p => p.color));
+      me = { name, color: [0, 1, 2, 3].find(i => !used.has(i)), joined: Date.now() };
+      ps[MP.uid] = me; cur.players = ps;
+      return cur;
+    });
+    if (!res.committed || !res.snapshot.child('players/' + MP.uid).exists()) throw new Error(why || 'Could not join that room.');
+    MP.me = me;
+    mpEnter(code);
+  }
+
+  function mpEnter(code) {
+    if (MP.ref) MP.ref.off();
+    MP.code = code; MP.ref = MP.db.ref('rooms/' + code); MP.room = null; MP.logged = '';
+    MP.ref.child('players/' + MP.uid).onDisconnect().remove();
+    MP.ref.on('value', s => mpOnRoom(s.val()));
+    clearInterval(MP.tick); MP.tick = setInterval(mpTick, 250);
+    try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {}
+  }
+
+  function mpLeave(msg) {
+    clearInterval(MP.tick); clearTimeout(MP.hostT);
+    if (MP.ref) {
+      const ref = MP.ref; MP.ref = null;
+      ref.off();
+      ref.child('players/' + MP.uid).onDisconnect().cancel();
+      ref.child('players/' + MP.uid).remove();
+    }
+    Object.assign(MP, { code: null, room: null, me: null });
+    Object.assign(G, { mp: false, mpRound: null });
+    $('game').classList.remove('mp', 'mapfull');
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (msg) { setHomeTab(true); $('mpErr').textContent = msg; }
+  }
+
+  function mpOnRoom(room) {
+    if (!MP.ref) return;
+    if (!room) { mpLeave('That room was closed.'); renderHome(); show('home'); return; }
+    MP.room = room;
+    const players = room.players || {};
+    const ids = Object.keys(players).sort((a, b) => (players[a].joined || 0) - (players[b].joined || 0));
+    if (!ids.length) return;
+    // If the host has left, the player who joined first takes over.
+    const host = players[room.host] ? room.host : ids[0];
+    MP.isHost = host === MP.uid;
+    if (MP.isHost && room.host !== MP.uid) MP.ref.child('host').set(MP.uid);
+    if (room.state === 'lobby') renderLobby(room, ids);
+    else if (room.state === 'play' && room.queue) mpSync(room, ids);
+    else if (room.state === 'done') renderPodium(room, ids);
+  }
+
+  /* lobby */
+  function renderLobby(room, ids) {
+    clearTimeout(MP.hostT);
+    $('game').classList.remove('mp', 'mapfull');
+    G.mpRound = null;
+    $('roomCode').textContent = MP.code;
+    const players = room.players;
+    const slots = ids.map(id => `<div class="lp">${avatar(players[id])}<div class="nm">${esc(players[id].name)}${id === MP.uid ? ' (you)' : ''}<small>${id === (players[room.host] ? room.host : ids[0]) ? 'Host' : 'Ready'}</small></div></div>`);
+    while (slots.length < MP_MAX) slots.push('<div class="lp empty"><div class="nm">Open spot</div></div>');
+    $('lobbyPlayers').innerHTML = slots.join('');
+    $('modeChips').innerHTML = MODES.map(m => `<button data-k="${m.key}" class="${m.key === room.mode ? 'on' : ''}" ${MP.isHost ? '' : 'disabled'}>${m.name}</button>`).join('');
+    $('modeChips').querySelectorAll('button').forEach(b => { b.onclick = () => MP.isHost && MP.ref.child('mode').set(b.dataset.k); });
+    const sb = $('startBtn');
+    sb.disabled = !MP.isHost;
+    sb.textContent = MP.isHost ? (ids.length > 1 ? `Start with ${ids.length} players` : 'Start (just you so far)') : 'The host starts the game';
+    if ($('lobby').hidden) { show('lobby'); $('lobby').scrollTop = 0; }
+  }
+  $('startBtn').onclick = () => {
+    const room = MP.room; if (!room || !MP.isHost) return;
+    const mode = MODES.find(m => m.key === room.mode) || MODES[0];
+    MP.ref.update({ state: 'play', round: (room.round || 0) + 1, queue: sample(mode.pool, ROUND).map(c => c.id), i: 0, phase: 'pick', t0: TS(), revealAt: null, answers: null });
+  };
+  $('shareBtn').onclick = async () => {
+    const url = location.origin + location.pathname + '?room=' + MP.code;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Flag Match', text: `Join my Flag Match room: ${MP.code}`, url }); return; }
+      await navigator.clipboard.writeText(url);
+      $('shareNote').textContent = 'Link copied. Paste it to your friends.';
+    } catch (e) { $('shareNote').textContent = url; }
+  };
+  $('lobbyLeave').onclick = () => { mpLeave(); renderHome(); show('home'); };
+
+  /* the round */
+  function mpTotals(room) {
+    const t = {}, ok = {};
+    Object.keys(room.players || {}).forEach(id => { t[id] = 0; ok[id] = 0; });
+    const A = room.answers || {};
+    const upto = room.state === 'done' ? ROUND : room.phase === 'reveal' ? room.i + 1 : room.i;
+    for (let k = 0; k < upto; k++) {
+      const a = A[k] || {};
+      for (const id in a) if (id in t) { t[id] += a[id].pts || 0; if (a[id].ok) ok[id]++; }
+    }
+    return { t, ok };
+  }
+
+  function mpSync(room, ids) {
+    const mode = MODES.find(m => m.key === room.mode) || MODES[0];
+    const fresh = G.mpRound !== room.round || !G.mp;
+    if (fresh) {
+      Object.assign(G, { mp: true, mpRound: room.round, mpFlag: -1, mode, queue: room.queue.map(id => BY_ID[id]), i: room.i, score: 0, results: [] });
+      $('modeLabel').textContent = mode.name;
+      $('game').classList.add('mp');
+      show('game');
+      buildMap();
+    }
+    const ans = (room.answers && room.answers[room.i]) || {};
+    if (G.mpFlag !== room.i) {
+      G.mpFlag = room.i; G.i = room.i; G.mpLine = '';
+      nextFlag(fresh);
+      // a returning player who already answered this flag stays locked in
+      if (ans[MP.uid]) { G.sel = ans[MP.uid].pick; G.phase = 'wait'; paintMap(); paintAnswer(); paintSubmit(); }
+    }
+    if (room.phase === 'reveal' && G.phase !== 'feedback') mpReveal(room, ans, ids);
+    paintMpBar(room, ans, ids);
+    mpDuties();
+  }
+
+  function paintMpBar(room, ans, ids) {
+    const { t } = mpTotals(room);
+    $('mpBar').innerHTML = ids.map(id => {
+      const p = room.players[id];
+      return `<span class="chip ${ans[id] && room.phase === 'pick' ? 'done' : ''}" title="${esc(p.name)}">${avatar(p)}${t[id] || 0}</span>`;
+    }).join('');
+    $('scoreVal').textContent = t[MP.uid] || 0;
+  }
+
+  function mpSubmit() {
+    const room = MP.room; if (!room) return;
+    if (G.phase === 'feedback') { if (MP.isHost) mpAdvance(room); return; }
+    if (G.phase !== 'pick') return;
+    const c = G.queue[G.i];
+    const secs = Math.max(0, (now() - room.t0) / 1000);
+    const ok = !!G.sel && G.sel === c.id;
+    const base = ok ? RARITY[c.tier].pts : 0;
+    const bonus = ok ? Math.max(0, Math.round(50 - secs * 3)) : 0;
+    G.phase = 'wait';
+    MP.ref.child(`answers/${G.i}/${MP.uid}`).set({ pick: G.sel || '', ok, pts: base + bonus, base, bonus });
+    if (G.sel) sfx.pick();
+    paintAnswer(); paintSubmit();
+  }
+
+  function mpReveal(room, ans, ids) {
+    const c = G.queue[G.i], mine = ans[MP.uid];
+    const r = { id: c.id, pick: mine && mine.pick ? mine.pick : null, ok: !!(mine && mine.ok), pts: mine ? mine.pts : 0, base: mine ? mine.base : 0, bonus: mine ? mine.bonus : 0 };
+    G.results[G.i] = r;
+    Object.assign(G, { phase: 'feedback', right: c.id, wrong: r.ok ? null : r.pick, sel: r.pick });
+    G.mpLine = ids.filter(id => id !== MP.uid).map(id => {
+      const p = room.players[id], a = ans[id];
+      const what = !a || !a.pick ? 'no answer' : a.ok ? `✓ +${a.pts}` : `✕ ${esc((BY_ID[a.pick] || {}).name || '')}`;
+      return `<span><i style="background:${MP_COLORS[p.color]}"></i>${esc(p.name)} ${what}</span>`;
+    }).join('');
+    paintMap(); paintAnswer(); paintDots(); paintSubmit();
+    const card = $('flagCard');
+    if (r.ok) { sfx.right(); flash(card, 'flash-right'); burst(card); }
+    else {
+      sfx.wrong(); flash(card, 'flash-wrong');
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      zoomToCountry(c.id);
+    }
+  }
+
+  function mpAdvance(room) {
+    if (room.state !== 'play' || room.phase !== 'reveal') return;
+    if (room.i >= ROUND - 1) MP.ref.update({ state: 'done' });
+    else MP.ref.update({ i: room.i + 1, phase: 'pick', t0: TS(), revealAt: null });
+  }
+
+  // The host moves the room on. If the host's phone stalls, anyone else does it a few seconds later.
+  function mpDuties() {
+    clearTimeout(MP.hostT);
+    const room = MP.room;
+    if (!room || !MP.ref || room.state !== 'play') return;
+    const lag = MP.isHost ? 0 : 4000;
+    const ans = (room.answers && room.answers[room.i]) || {};
+    let left;
+    if (room.phase === 'pick') {
+      const everyone = Object.keys(room.players || {}).every(id => ans[id]);
+      left = everyone ? 0 : room.t0 + MP_SECS * 1000 + 600 - now();
+      if (left + lag <= 0) { MP.ref.update({ phase: 'reveal', revealAt: TS() }); return; }
+    } else {
+      left = (room.revealAt || now()) + MP_REVEAL_SECS * 1000 - now();
+      if (left + lag <= 0) { mpAdvance(room); return; }
+    }
+    MP.hostT = setTimeout(mpDuties, Math.max(100, left + lag + 50));
+  }
+
+  function mpTick() {
+    const room = MP.room;
+    if (!G.mp || !room || room.state !== 'play' || $('game').hidden) return;
+    if (room.phase === 'pick') {
+      const ms = Math.max(0, room.t0 + MP_SECS * 1000 - now());
+      $('mpTimerFill').style.width = (ms / (MP_SECS * 10)) + '%';
+      $('mpTimerTxt').textContent = Math.ceil(ms / 1000) + 's';
+      $('mpTimer').classList.toggle('low', ms < 6000);
+      if (ms <= 0 && G.phase === 'pick') mpSubmit(); // time's up: lock in whatever is picked
+    } else {
+      const ms = Math.max(0, (room.revealAt || now()) + MP_REVEAL_SECS * 1000 - now());
+      $('mpTimerFill').style.width = '0%';
+      $('mpTimerTxt').textContent = '';
+      if (G.phase === 'feedback') paintMpSubmit(Math.ceil(ms / 1000));
+    }
+  }
+
+  function paintMpSubmit(secs) {
+    const b = $('submitBtn');
+    b.classList.toggle('next', G.phase === 'feedback');
+    if (G.phase === 'feedback') {
+      const last = G.i === ROUND - 1;
+      const label = last ? 'See the podium' : 'Next flag';
+      b.disabled = !MP.isHost;
+      b.textContent = secs ? `${label} in ${secs}` : label;
+    } else if (G.phase === 'wait') { b.disabled = true; b.textContent = 'Waiting for the others…'; }
+    else { b.disabled = !G.sel; b.textContent = 'Submit'; }
+  }
+
+  /* podium */
+  function renderPodium(room, ids) {
+    clearTimeout(MP.hostT);
+    $('game').classList.remove('mapfull');
+    const { t, ok } = mpTotals(room);
+    const order = ids.slice().sort((a, b) => t[b] - t[a]);
+    const place = id => 1 + order.filter(o => t[o] > t[id]).length; // ties share a place
+    const mode = MODES.find(m => m.key === room.mode) || MODES[0];
+    const myPlace = place(MP.uid);
+    const key = MP.code + ':' + room.round;
+    if (MP.logged !== key && t[MP.uid] != null) {
+      MP.logged = key;
+      store.log.unshift({ score: t[MP.uid], correct: ok[MP.uid], at: Date.now(), mode: mode.key, mp: ids.length, place: myPlace });
+      save();
+    }
+    const msg = ids.length < 2 ? 'Solo room' : myPlace === 1 ? 'You won!' : `You came ${ord(myPlace)}`;
+    $('podHead').innerHTML = `<div class="modename">${mode.name} · room ${MP.code}</div>
+      <div class="pts">${esc(msg)}</div>
+      <div class="frac">${t[MP.uid] || 0} pts · ${ok[MP.uid] || 0} of ${ROUND} flags right</div>
+      ${myPlace === 1 && ids.length > 1 ? '<div class="stamp">Top of<br>the map!</div>' : ''}`;
+    $('podList').innerHTML = order.map(id => {
+      const p = room.players[id];
+      return `<li class="${place(id) === 1 ? 'first' : ''}"><span class="rk">${ord(place(id))}</span>${avatar(p)}<span class="nm">${esc(p.name)}${id === MP.uid ? ' (you)' : ''}<small>${ok[id]} of ${ROUND} right</small></span><span class="sc">${t[id]} pts</span></li>`;
+    }).join('');
+    // your own review, rebuilt from the room so it is complete even after a reconnect
+    const A = room.answers || {};
+    $('podRev').innerHTML = revHTML(room.queue.map((id, k) => {
+      const a = (A[k] || {})[MP.uid];
+      return { id, pick: a && a.pick ? a.pick : null, ok: !!(a && a.ok), pts: a ? a.pts : 0 };
+    }));
+    $('podAgain').disabled = !MP.isHost;
+    $('podAgain').textContent = MP.isHost ? 'Play again' : 'Waiting for host';
+    if ($('podium').hidden) {
+      show('podium'); $('podium').scrollTop = 0;
+      if (myPlace === 1 && ids.length > 1) { setTimeout(sfx.best, 300); setTimeout(() => burst($('podHead')), 350); }
+    }
+  }
+  $('podAgain').onclick = () => { if (MP.isHost) MP.ref.update({ state: 'lobby', answers: null, phase: null }); };
+  $('podLeave').onclick = () => { mpLeave(); renderHome(); show('home'); };
+
+  /* home panel */
+  async function mpBusy(btn, fn) {
+    $('mpErr').textContent = '';
+    const label = btn.textContent;
+    $('mpCreate').disabled = $('mpJoin').disabled = true; btn.textContent = 'Connecting…';
+    try { await fn(); }
+    catch (e) { $('mpErr').textContent = e.message || 'Something went wrong. Try again.'; }
+    finally { $('mpCreate').disabled = $('mpJoin').disabled = false; btn.textContent = label; }
+  }
+  $('mpCreate').onclick = () => mpBusy($('mpCreate'), mpCreate);
+  $('mpJoin').onclick = () => mpBusy($('mpJoin'), () => mpJoin($('mpCode').value));
+  $('mpCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  $('mpCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('mpJoin').click(); });
+
+  function mpBoot() {
+    $('mpName').value = store.name || '';
+    let code = null;
+    try { code = new URLSearchParams(location.search).get('room'); } catch (e) {}
+    if (!code) return;
+    setHomeTab(true);
+    $('mpCode').value = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (store.name) $('mpJoin').click(); else $('mpName').focus();
+  }
+
   paintSound();
   paintNight();
   renderHome();
   show('home');
+  mpBoot();
 })();
 </script>
 
