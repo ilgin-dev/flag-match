@@ -236,7 +236,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 #game.mapfull .flag-stack { gap: 4px; }
 #game.mapfull .flag-sticker { height: 52px; box-shadow: 3px 3px 0 var(--hard); transition: height .2s ease, transform .25s ease; }
 /* in full screen the flag card is a button: tap it to see the flag big, tap again to shrink */
-#game.mapfull .flag-card { cursor: zoom-in; }
+#game.mapfull .flag-card { cursor: zoom-in; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#game.mapfull .flag-card img { pointer-events: none; -webkit-touch-callout: none; }
 #game.mapfull .flag-card.zoomed { cursor: zoom-out; }
 #game.mapfull .flag-card.zoomed .flag-sticker { height: min(46vw, 34vh, 260px); }
 #game.mapfull .flag-card .zoom-tag { display: flex; }
@@ -1023,11 +1024,20 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     requestAnimationFrame(() => buildMap(true));
   }
   $('zFull').onclick = () => setFull(!$('game').classList.contains('mapfull'));
-  $('flagCard').addEventListener('click', () => {
+  // iPhone Safari doesn't send click for taps on a plain div, so react to the touch itself (pointer events), keeping click for the keyboard.
+  let flagDown = null, flagTapAt = 0;
+  function toggleFlagZoom() {
     if (!$('game').classList.contains('mapfull')) return;
     const on = $('flagCard').classList.toggle('zoomed');
     $('flagCard').setAttribute('aria-label', on ? 'Shrink flag' : 'Enlarge flag');
+  }
+  $('flagCard').addEventListener('pointerdown', e => { flagDown = [e.clientX, e.clientY]; });
+  $('flagCard').addEventListener('pointerup', e => {
+    if (!flagDown || Math.hypot(e.clientX - flagDown[0], e.clientY - flagDown[1]) > 10) return;
+    flagDown = null; flagTapAt = Date.now(); toggleFlagZoom();
   });
+  $('flagCard').addEventListener('click', () => { if (Date.now() - flagTapAt > 600) toggleFlagZoom(); });
+  $('flagCard').addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); toggleFlagZoom(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('game').classList.contains('mapfull')) setFull(false); });
   $('soundBtn').onclick = () => { store.sound = !store.sound; save(); paintSound(); if (store.sound) sfx.pick(); };
 
