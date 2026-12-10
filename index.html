@@ -724,11 +724,28 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 
   /* ---------- sound ---------- */
   let AC = null;
+  // Phones only let a page make sound after a tap, and iPhones mute web audio on the silent switch
+  // unless the page asks to be treated as media playback. Unlock on the first touch.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  function audio() {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== 'running') AC.resume();
+    return AC;
+  }
+  function unlockAudio() {
+    try {
+      const ac = audio();
+      const src = ac.createBufferSource(); src.buffer = ac.createBuffer(1, 1, 22050);
+      src.connect(ac.destination); src.start(0);
+    } catch (e) {}
+    if (AC && AC.state === 'running') ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.removeEventListener(ev, unlockAudio, true));
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, true));
   function tone(notes, type = 'triangle', gain = .12) {
     if (!store.sound) return;
     try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      let t = AC.currentTime;
+      audio();
+      let t = AC.currentTime + .01;
       notes.forEach(([f, d]) => {
         const o = AC.createOscillator(), g = AC.createGain();
         o.type = type; o.frequency.value = f;
