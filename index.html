@@ -1040,12 +1040,24 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     return a.slice(0, n);
   }
 
+  // Ten flags, skipping ones seen recently (this browser's rounds plus, in a room, the room's rounds).
+  function pickFresh(mode, extra) {
+    const recent = new Set([...((store.recent && store.recent[mode.key]) || []), ...(extra || [])]);
+    let queue = sample(mode.pool.filter(c => !recent.has(c.id)), ROUND);
+    if (queue.length < ROUND) {
+      // not enough unseen flags: top up with the ones seen longest ago
+      const order = [...((store.recent && store.recent[mode.key]) || []), ...(extra || [])].reverse();
+      const rest = mode.pool.filter(c => !queue.includes(c)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      queue = queue.concat(rest.slice(0, ROUND - queue.length));
+      queue = sample(queue, queue.length);
+    }
+    return queue.map(c => c.id);
+  }
+
   function startGame(mode) {
     // Skip flags from your recent rounds in this mode so the same countries don't keep coming back.
     const recent = new Set((store.recent && store.recent[mode.key]) || []);
-    const fresh = mode.pool.filter(c => !recent.has(c.id));
-    let queue = sample(fresh, ROUND);
-    if (queue.length < ROUND) queue = queue.concat(sample(mode.pool.filter(c => !queue.includes(c)), ROUND - queue.length));
+    let queue = pickFresh(mode).map(id => BY_ID[id]);
     store.recent = store.recent || {};
     const keep = Math.max(0, Math.min(60, mode.pool.length - ROUND));
     store.recent[mode.key] = queue.map(c => c.id).concat([...recent]).slice(0, keep);
@@ -1395,7 +1407,10 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   $('startBtn').onclick = () => {
     const room = MP.room; if (!room || !MP.isHost) return;
     const mode = MODES.find(m => m.key === room.mode) || MODES[0];
-    MP.ref.update({ state: 'play', round: (room.round || 0) + 1, queue: sample(mode.pool, ROUND).map(c => c.id), i: 0, phase: 'pick', t0: TS(), revealAt: null, answers: null });
+    const queue = pickFresh(mode, (room.recent && room.recent[mode.key]) || []);
+    const keep = Math.max(0, Math.min(60, mode.pool.length - ROUND));
+    const recent = queue.concat(((room.recent && room.recent[mode.key]) || []).filter(id => !queue.includes(id))).slice(0, keep);
+    MP.ref.update({ state: 'play', round: (room.round || 0) + 1, queue, i: 0, phase: 'pick', t0: TS(), revealAt: null, answers: null, ['recent/' + mode.key]: recent });
   };
   $('shareBtn').onclick = async () => {
     const url = location.origin + location.pathname + '?room=' + MP.code;
