@@ -236,7 +236,15 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
 }
 #game.mapfull .flag-stack { gap: 4px; }
-#game.mapfull .flag-sticker { height: 52px; box-shadow: 3px 3px 0 var(--hard); }
+#game.mapfull .flag-sticker { height: 52px; box-shadow: 3px 3px 0 var(--hard); transition: height .2s ease, transform .25s ease; }
+/* in full screen the flag card is a button: tap it to see the flag big, tap again to shrink */
+#game.mapfull .flag-card { cursor: zoom-in; }
+#game.mapfull .flag-card.zoomed { cursor: zoom-out; }
+#game.mapfull .flag-card.zoomed .flag-sticker { height: min(46vw, 34vh, 260px); }
+#game.mapfull .flag-card .zoom-tag { display: flex; }
+.zoom-tag { display: none; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.zoom-tag svg { width: 13px; height: 13px; }
+#game.mapfull .flag-card.zoomed .zoom-tag .zi, #game.mapfull .flag-card:not(.zoomed) .zoom-tag .zo { display: none; }
 #game.mapfull .zoom-ctl { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
 #game.mapfull .answer {
   position: fixed; z-index: 25; min-height: 48px; background: var(--paper-2);
@@ -579,6 +587,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <div class="mp-timer" id="mpTimer" aria-live="off"><span class="bar"><b id="mpTimerFill"></b></span><span id="mpTimerTxt"></span></div>
         <div class="rarity" id="rarity"></div>
         <div class="flag-sticker" id="flagSticker"><img id="flagImg" alt="Mystery flag"></div>
+        <div class="zoom-tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path class="zi" d="M10.5 7.5v6M7.5 10.5h6"/><path class="zo" d="M7.5 10.5h6"/></svg><span class="zi">Tap to enlarge</span><span class="zo">Tap to shrink</span></div>
       </div>
       <svg class="orn" aria-hidden="true"><use href="#flower"/></svg>
     </div>
@@ -1010,11 +1019,19 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   // Fullscreen map: the map takes the whole screen, the flag, your pick and Submit float on top of it.
   function setFull(on) {
     $('game').classList.toggle('mapfull', on);
+    $('flagCard').classList.remove('zoomed');
+    if (on) { $('flagCard').setAttribute('role', 'button'); $('flagCard').tabIndex = 0; $('flagCard').setAttribute('aria-label', 'Enlarge flag'); }
+    else { $('flagCard').removeAttribute('role'); $('flagCard').removeAttribute('tabindex'); $('flagCard').removeAttribute('aria-label'); }
     $('zFull').setAttribute('aria-label', on ? 'Exit full screen map' : 'Full screen map');
     $('zFull').setAttribute('aria-pressed', on ? 'true' : 'false');
     requestAnimationFrame(() => buildMap(true));
   }
   $('zFull').onclick = () => setFull(!$('game').classList.contains('mapfull'));
+  $('flagCard').addEventListener('click', () => {
+    if (!$('game').classList.contains('mapfull')) return;
+    const on = $('flagCard').classList.toggle('zoomed');
+    $('flagCard').setAttribute('aria-label', on ? 'Shrink flag' : 'Enlarge flag');
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('game').classList.contains('mapfull')) setFull(false); });
   $('soundBtn').onclick = () => { store.sound = !store.sound; save(); paintSound(); if (store.sound) sfx.pick(); };
 
