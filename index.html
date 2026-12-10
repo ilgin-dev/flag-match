@@ -424,8 +424,19 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 .mp-timer.low .bar b { background: var(--clay); }
 .mp-timer.low { color: var(--clay); }
 #game.mp.mapfull .flag-stack { min-width: 140px; }
-.answer .mpline { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 12px; }
-.answer .mpline i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); margin-right: 4px; vertical-align: -1px; }
+.answer .mpline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+.mpline .pr { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 9px 5px 5px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2); color: var(--ink); text-align: left; }
+.mpline .pr.ok { background: var(--lime); }
+.mpline .pr.no { background: var(--paper); }
+.mpline .pr .av { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; }
+.mpline .pr div { min-width: 0; line-height: 1.15; }
+.mpline .pr b { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpline .pr span { display: block; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpline .pr.no span { color: var(--clay); }
+:root[data-night] .mpline .pr.no span { color: var(--ink); }
+#map .pick-pin { pointer-events: none; }
+#map .pick-pin circle { stroke: var(--ink); stroke-width: 2px; }
+#map .pick-pin text { font: 800 11px var(--font-body); fill: #fff; text-anchor: middle; dominant-baseline: central; }
 #podHead .pts { font-size: var(--step-3); margin: 8px 0 4px; text-wrap: balance; }
 .pod-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pod-list li { display: grid; grid-template-columns: 34px 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--hard); }
@@ -868,7 +879,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   gMark.append('circle').attr('class', 'mark-halo').attr('r', 11);
   gMark.append('circle').attr('class', 'mark-core').attr('r', 5);
   let zoom, mapW = 0, mapH = 0, mapVW = 0, curK = 1, curT = d3.zoomIdentity, pathGen, proj, homeT = d3.zoomIdentity;
-  let gesturing = false, pendingBuild = false, markXY = null;
+  let gesturing = false, pendingBuild = false, markXY = null, pickPins = [];
+  const gPicks = svg.append('g').attr('class', 'picks');
   const DOT_R = 4.5;
 
   function inMode(d) { return d.cid && BY_ID[d.cid] && (!G.mode.cont || BY_ID[d.cid].cont === G.mode.cont); }
@@ -945,6 +957,12 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     return xy && isFinite(xy[0]) ? xy : null;
   }
   function placeMark() {
+    gPicks.selectAll('g').data(pickPins).join(en => {
+      const g = en.append('g').attr('class', 'pick-pin');
+      g.append('circle').attr('r', 11); g.append('text');
+      return g;
+    }).attr('transform', d => { const [x, y] = curT.apply(d.xy); return `translate(${x + d.dx},${y + d.dy})`; })
+      .each(function (d) { d3.select(this).select('circle').attr('fill', d.color); d3.select(this).select('text').text(d.ch); });
     if (!markXY) { gMark.style('display', 'none'); return; }
     const [x, y] = curT.apply(markXY);
     gMark.style('display', null).attr('transform', `translate(${x},${y})`);
@@ -961,6 +979,13 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       const s = st(d); if (s) this.classList.add(s);
     }).raise();
     markXY = G.phase === 'feedback' && G.right ? answerAnchor(G.right) : null;
+    // in multiplayer, show where everyone else tapped (several on one country sit side by side)
+    const seen = {};
+    pickPins = G.mp && G.phase === 'feedback' ? (G.mpPicks || []).map(p => {
+      const xy = answerAnchor(p.cid); if (!xy) return null;
+      const n = seen[p.cid] = (seen[p.cid] || 0) + 1;
+      return { xy, color: p.color, ch: p.ch, dx: (n - 1) * 22, dy: p.cid === G.right ? -34 : -16 };
+    }).filter(Boolean) : [];
     placeMark();
   }
 
@@ -1407,7 +1432,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     }
     const ans = (room.answers && room.answers[room.i]) || {};
     if (G.mpFlag !== room.i) {
-      G.mpFlag = room.i; G.i = room.i; G.mpLine = '';
+      G.mpFlag = room.i; G.i = room.i; G.mpLine = ''; G.mpPicks = [];
       nextFlag(fresh);
       // a returning player who already answered this flag stays locked in
       if (ans[MP.uid]) { G.sel = ans[MP.uid].pick; G.phase = 'wait'; paintMap(); paintAnswer(); paintSubmit(); }
@@ -1446,11 +1471,18 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const r = { id: c.id, pick: mine && mine.pick ? mine.pick : null, ok: !!(mine && mine.ok), pts: mine ? mine.pts : 0, base: mine ? mine.base : 0, bonus: mine ? mine.bonus : 0 };
     G.results[G.i] = r;
     Object.assign(G, { phase: 'feedback', right: c.id, wrong: r.ok ? null : r.pick, sel: r.pick });
-    G.mpLine = ids.filter(id => id !== MP.uid).map(id => {
+    const others = ids.filter(id => id !== MP.uid);
+    G.mpLine = others.map(id => {
       const p = room.players[id], a = ans[id];
-      const what = !a || !a.pick ? 'no answer' : a.ok ? `✓ +${a.pts}` : `✕ ${esc((BY_ID[a.pick] || {}).name || '')}`;
-      return `<span><i style="background:${MP_COLORS[p.color]}"></i>${esc(p.name)} ${what}</span>`;
+      const nm = a && a.pick ? esc((BY_ID[a.pick] || {}).name || '?') : '';
+      const cls = !a || !a.pick ? 'no' : a.ok ? 'ok' : 'no';
+      const what = !a || !a.pick ? 'No answer' : a.ok ? `✓ ${nm} · +${a.pts}` : `✕ ${nm}`;
+      return `<div class="pr ${cls}">${avatar(p)}<div><b>${esc(p.name)}</b><span>${what}</span></div></div>`;
     }).join('');
+    G.mpPicks = others.filter(id => ans[id] && ans[id].pick && BY_ID[ans[id].pick]).map(id => {
+      const p = room.players[id];
+      return { cid: ans[id].pick, color: MP_COLORS[p.color] || MP_COLORS[0], ch: (p.name || '?').trim().charAt(0).toUpperCase() || '?' };
+    });
     paintMap(); paintAnswer(); paintDots(); paintSubmit();
     const card = $('flagCard');
     if (r.ok) { sfx.right(); flash(card, 'flash-right'); burst(card); }
