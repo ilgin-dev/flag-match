@@ -453,7 +453,13 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 .pod-list .av { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; }
 
 /* ---------- DAILY LOG ---------- */
-#log { overflow-y: auto; padding-bottom: 24px; }
+#log, #lobby, #podium { overflow-y: auto; padding-bottom: 24px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.pod-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pod-tabs h3 { flex-basis: 100%; margin: 4px 0 0; font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); }
+.pod-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 6px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper-2); cursor: pointer; font: 600 var(--step--1) var(--font-body); color: var(--ink); }
+.pod-tabs button .av { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff; }
+.pod-tabs button.on { background: var(--ink); color: var(--paper-2); }
+.pod-tabs button small { font-weight: 400; opacity: .8; }
 .log-inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
 .log-head { display: flex; align-items: center; gap: 12px; }
 .log-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); }
@@ -639,6 +645,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <button class="btn2" id="podLeave">Leave room</button>
         <button class="btn2 primary" id="podAgain">Play again</button>
       </div>
+      <div class="pod-tabs" id="podTabs" role="tablist"></div>
       <div class="rev-list" id="podRev"></div>
     </div>
   </section>
@@ -1212,11 +1219,11 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     if (e.key === 'Enter' && !$('submitBtn').disabled && document.activeElement !== $('quitBtn')) { e.preventDefault(); submit(); }
   });
 
-  function revHTML(results) {
+  function revHTML(results, who = 'you') {
     return results.filter(Boolean).map(r => {
       const c = BY_ID[r.id];
       return `<div class="rev ${r.ok ? 'ok' : 'no'}"><img src="${flagURL(c.cc)}" alt="">
-        <div class="nm">${c.name}${r.ok ? '' : `<small>${r.pick ? 'you said ' + BY_ID[r.pick].name : 'no answer'}</small>`}</div>
+        <div class="nm">${c.name}${r.ok ? '' : `<small>${r.pick ? who + ' said ' + BY_ID[r.pick].name : 'no answer'}</small>`}</div>
         <div class="mk" aria-label="${r.ok ? 'correct' : 'wrong'}">${r.ok ? '✓' : '✕'}</div>
         <div class="rp">${RARITY[c.tier].label}${r.ok ? ` · +${r.pts}` : ''}</div></div>`;
     }).join('');
@@ -1605,12 +1612,24 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       const p = room.players[id];
       return `<li class="${place(id) === 1 ? 'first' : ''}"><span class="rk">${ord(place(id))}</span>${avatar(p)}<span class="nm">${esc(p.name)}${id === MP.uid ? ' (you)' : ''}<small>${ok[id]} of ${ROUND} right</small></span><span class="sc">${t[id]} pts</span></li>`;
     }).join('');
-    // your own review, rebuilt from the room so it is complete even after a reconnect
+    // each player's answers, one tab per player (yours first), rebuilt from the room so it survives a reconnect
     const A = room.answers || {};
-    $('podRev').innerHTML = revHTML(room.queue.map((id, k) => {
-      const a = (A[k] || {})[MP.uid];
-      return { id, pick: a && a.pick ? a.pick : null, ok: !!(a && a.ok), pts: a ? a.pts : 0 };
-    }));
+    const showRev = uid => {
+      MP.podTab = uid;
+      const p = room.players[uid] || {};
+      $('podRev').innerHTML = revHTML(room.queue.map((id, k) => {
+        const a = (A[k] || {})[uid];
+        return { id, pick: a && a.pick ? a.pick : null, ok: !!(a && a.ok), pts: a ? a.pts : 0 };
+      }), uid === MP.uid ? 'you' : esc(p.name));
+      $('podTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.u === uid; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    };
+    const tabOrder = [MP.uid].concat(order.filter(id => id !== MP.uid)).filter(id => room.players[id]);
+    $('podTabs').innerHTML = '<h3>Answers</h3>' + tabOrder.map(id => {
+      const p = room.players[id];
+      return `<button role="tab" data-u="${esc(id)}">${avatar(p)}${id === MP.uid ? 'You' : esc(p.name)} <small>${ok[id]}/${ROUND}</small></button>`;
+    }).join('');
+    $('podTabs').querySelectorAll('button').forEach(b => { b.onclick = () => showRev(b.dataset.u); });
+    showRev(room.players[MP.podTab] && $('podium').hidden === false ? MP.podTab : MP.uid);
     $('podAgain').disabled = !MP.isHost;
     $('podAgain').textContent = MP.isHost ? 'Play again' : 'Waiting for host';
     if ($('podium').hidden) {
