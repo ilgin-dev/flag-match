@@ -391,6 +391,26 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 .seg button { min-height: 48px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-display); font-size: var(--step-0); color: var(--ink); }
 .seg button + button { border-left: 2.5px solid var(--ink); }
 .seg button.on { background: var(--wheat); }
+/* which game */
+.game-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.game-pick button { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 64px; text-align: left; cursor: pointer;
+  border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper-2); color: var(--ink); box-shadow: 0 4px 0 var(--hard); font: inherit; }
+.game-pick button.on { background: var(--wheat); }
+.game-pick .gi { flex: none; width: 46px; height: 34px; }
+.game-pick b { display: block; font-family: var(--font-display); font-size: var(--step-1); line-height: 1.05; font-weight: 400; }
+.game-pick small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+@media (max-width: 420px) { .game-pick button { flex-direction: column; align-items: flex-start; gap: 6px; } }
+/* the colour pie */
+.clue-row { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 100%; }
+.flag-sticker.pie { aspect-ratio: 1; border-radius: 50%; width: min(40vw, calc(clamp(66px, 16vh, 150px) * 1.05)); background: var(--paper-2); }
+.flag-sticker.pie img { display: none; }
+.flag-sticker svg.pie-svg { display: none; width: 100%; height: 100%; }
+.flag-sticker.pie svg.pie-svg { display: block; }
+.pie-svg path { stroke: var(--ink); stroke-width: 1.2px; stroke-linejoin: round; }
+.pie-svg text { font: 800 9px var(--font-body); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke-width: 2.2px; stroke-linejoin: round; }
+.flag-sticker.reveal { width: min(44vw, calc(clamp(66px, 16vh, 150px) * 4 / 3)); transform: rotate(3deg); }
+#game.mapfull .flag-sticker.pie { width: 60px; }
+#game.mapfull .flag-sticker.reveal { width: 70px; }
 .mp-card { background: var(--paper-2); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 460px; width: 100%; margin: 0 auto; }
 .fld { display: flex; flex-direction: column; gap: 6px; }
 .fld span { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft); font-weight: 600; }
@@ -542,11 +562,15 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <svg class="orn" aria-hidden="true"><use href="#star8"/></svg>
         <div>
           <h1>Flag <span>Match</span></h1>
-          <p>See the flag, find the country on the map. Ten flags a round.</p>
+          <p id="tagline">See the flag, find the country on the map. Ten flags a round.</p>
         </div>
         <svg class="orn" aria-hidden="true"><use href="#star8"/></svg>
       </header>
       <div class="rule" aria-hidden="true"><svg><use href="#star8"/></svg></div>
+      <div class="game-pick" role="radiogroup" aria-label="Game">
+        <button id="gameFlag" role="radio" aria-checked="true"><svg class="gi" viewBox="0 0 46 34" aria-hidden="true"><rect x="2" y="2" width="42" height="30" rx="3" fill="var(--paper-3)" stroke="currentColor" stroke-width="2.5"/><rect x="2" y="2" width="14" height="30" fill="var(--clay)"/><rect x="30" y="2" width="14" height="30" fill="var(--mountain)"/><rect x="2" y="2" width="42" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><span><b>Flag Match</b><small>Spot the flag</small></span></button>
+        <button id="gamePie" role="radio" aria-checked="false"><svg class="gi" viewBox="0 0 46 34" aria-hidden="true"><g transform="translate(23 17)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M0 0V-15A15 15 0 0 1 13 7.5z" fill="var(--clay)"/><path d="M0 0L13 7.5A15 15 0 0 1-13 7.5z" fill="var(--wheat-2)"/><path d="M0 0L-13 7.5A15 15 0 0 1 0-15z" fill="var(--mountain)"/></g></svg><span><b>Color Pie</b><small>Guess from the colors</small></span></button>
+      </div>
       <div class="seg" role="tablist" aria-label="Players">
         <button id="tabSolo" class="on" role="tab" aria-selected="true">Single player</button>
         <button id="tabMulti" role="tab" aria-selected="false">Multiplayer</button>
@@ -567,7 +591,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       </div>
       <button class="btn2 log-btn" id="logBtnHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Daily log</button>
       <div class="how" id="howSolo">
-        <span><i>1</i> Look at the <b>flag</b></span>
+        <span id="howStep1"><i>1</i> Look at the <b>flag</b></span>
         <span><i>2</i> Tap a <b>country</b></span>
         <span><i>3</i> Press <b>Submit</b></span>
       </div>
@@ -594,7 +618,10 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <div class="flag-label" id="flagLabel">Flag 1 of 10</div>
         <div class="mp-timer" id="mpTimer" aria-live="off"><span class="bar"><b id="mpTimerFill"></b></span><span id="mpTimerTxt"></span></div>
         <div class="rarity" id="rarity"></div>
-        <div class="flag-sticker" id="flagSticker"><img id="flagImg" alt="Mystery flag"></div>
+        <div class="clue-row">
+          <div class="flag-sticker" id="flagSticker"><img id="flagImg" alt="Mystery flag"><svg class="pie-svg" id="pieSvg" viewBox="-52 -52 104 104" role="img" aria-label="The flag's colors as a pie chart"></svg></div>
+          <div class="flag-sticker reveal" id="revealSticker" hidden><img id="revealImg" alt=""></div>
+        </div>
         <div class="zoom-tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg><span>Tap to exit full screen</span></div>
       </div>
       <svg class="orn" aria-hidden="true"><use href="#flower"/></svg>
@@ -634,6 +661,10 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <div class="room-note" id="shareNote">Friends open the link, or type the code under Multiplayer.</div>
       </div>
       <div class="lobby-players" id="lobbyPlayers"></div>
+      <div class="lobby-mode">
+        <h3>Game</h3>
+        <div class="mode-chips" id="gameChips"></div>
+      </div>
       <div class="lobby-mode">
         <h3>Map</h3>
         <div class="mode-chips" id="modeChips"></div>
@@ -744,6 +775,85 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   const flagURL = cc => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FLAGS[cc]);
   const $ = id => document.getElementById(id);
 
+  /* ---------- Color Pie: how much of each flag is each colour ---------- */
+  // Each flag is drawn onto a small canvas once; near-identical shades are pooled, and the thin
+  // in-between shades along edges are handed back to the colours they sit between.
+  const PIE = {};
+  const cDist = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+  function segDist(p, a, b) {
+    const v = [b.r - a.r, b.g - a.g, b.b - a.b], w = [p.r - a.r, p.g - a.g, p.b - a.b];
+    const L = v[0] ** 2 + v[1] ** 2 + v[2] ** 2;
+    const t = Math.max(0, Math.min(1, L ? (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / L : 0));
+    return Math.hypot(w[0] - t * v[0], w[1] - t * v[1], w[2] - t * v[2]);
+  }
+  const pieCanvas = document.createElement('canvas'); pieCanvas.width = 240; pieCanvas.height = 180;
+  const pieCtx = pieCanvas.getContext('2d', { willReadFrequently: true });
+  function measurePie(cc) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => {
+        const W = 240, H = 180;
+        pieCtx.clearRect(0, 0, W, H); pieCtx.drawImage(im, 0, 0, W, H);
+        const d = pieCtx.getImageData(0, 0, W, H).data, m = new Map();
+        let tot = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 128) continue;
+          tot++; const k = (d[i] >> 2) << 12 | (d[i + 1] >> 2) << 6 | (d[i + 2] >> 2);
+          m.set(k, (m.get(k) || 0) + 1);
+        }
+        const cols = [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ r: ((k >> 12) & 63) << 2, g: ((k >> 6) & 63) << 2, b: (k & 63) << 2, n }));
+        let cl = [];
+        cols.forEach(c => { const t = cl.find(q => cDist(q, c) < 60); if (t) t.n += c.n; else cl.push({ ...c }); });
+        cl.sort((a, b) => b.n - a.n);
+        for (let i = cl.length - 1; i >= 0; i--) {
+          const c = cl[i]; if (c.n / tot >= .06) continue;
+          let best = null;
+          for (let a = 0; a < i; a++) for (let b = a + 1; b < i; b++) {
+            const sd = segDist(c, cl[a], cl[b]);
+            if (sd < 35 && (!best || sd < best.sd)) best = { sd, t: cDist(c, cl[a]) < cDist(c, cl[b]) ? cl[a] : cl[b] };
+          }
+          if (best) { best.t.n += c.n; cl.splice(i, 1); }
+        }
+        cl = cl.filter(c => c.n / tot >= .02);
+        const sum = cl.reduce((x, c) => x + c.n, 0) || 1;
+        resolve(cl.map(c => ({ r: c.r, g: c.g, b: c.b, share: c.n / sum })));
+      };
+      im.onerror = () => resolve([]);
+      im.src = flagURL(cc);
+    });
+  }
+  let piesReady = null, piesDone = false;
+  function ensurePies() {
+    if (!piesReady) piesReady = (async () => {
+      for (const c of COUNTRIES) { if (!PIE[c.id]) PIE[c.id] = await measurePie(c.cc); }
+      piesDone = true;
+    })();
+    return piesReady;
+  }
+  // Two flags with the same colours in the same amounts (Indonesia and Monaco) both count as right.
+  function samePie(a, b) {
+    if (!a || !b || !a.length || a.length !== b.length) return false;
+    const used = new Set();
+    return a.every(x => {
+      const j = b.findIndex((y, k) => !used.has(k) && cDist(x, y) < 48 && Math.abs(x.share - y.share) < .04);
+      if (j < 0) return false; used.add(j); return true;
+    });
+  }
+  const isRight = (pick, c) => !!pick && (pick === c.id || (G.game === 'pie' && samePie(PIE[pick], PIE[c.id])));
+  const lum = d => d.r * .3 + d.g * .59 + d.b * .11;
+  function drawPie(id) {
+    const slices = PIE[id] || [], g = d3.select('#pieSvg');
+    const arcs = d3.pie().value(d => d.share).sort(null).startAngle(.2).endAngle(Math.PI * 2 + .2)(slices);
+    const arc = d3.arc().innerRadius(0).outerRadius(50), lab = d3.arc().innerRadius(31).outerRadius(31);
+    g.selectAll('*').remove();
+    g.selectAll('path').data(arcs).join('path').attr('d', arc).attr('fill', d => `rgb(${d.data.r},${d.data.g},${d.data.b})`);
+    g.selectAll('text').data(arcs.filter(d => d.data.share >= .07)).join('text')
+      .attr('transform', d => `translate(${lab.centroid(d)})`)
+      .attr('fill', d => lum(d.data) > 150 ? '#1b1a17' : '#fff')
+      .attr('stroke', d => lum(d.data) > 150 ? 'rgba(255,255,255,.65)' : 'rgba(0,0,0,.4)')
+      .text(d => Math.round(d.data.share * 100) + '%');
+  }
+
   /* ---------- storage (per-browser) ---------- */
   const STORE_KEY = 'flagmatch:v2';
   let store = { best: {}, history: {}, sound: true, night: false };
@@ -754,6 +864,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       .sort((a, b) => b.at - a.at);
   }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} };
+  // scores, recent flags and the log are kept apart per game; Flag Match keeps its old keys
+  const gk = (k, game) => ((game || G.game) === 'pie' ? 'pie:' : '') + k;
+  const GAME_NAME = { flag: 'Flag Match', pie: 'Color Pie' };
 
   /* ---------- sound ---------- */
   let AC = null;
@@ -832,15 +945,16 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 
   /* ---------- home ---------- */
   function renderHome() {
+    if (!G.mp) G.game = store.game === 'pie' ? 'pie' : 'flag';
     const grid = $('modeGrid'); grid.innerHTML = '';
     MODES.forEach(m => {
       const b = document.createElement('button');
       b.className = 'mode-card' + (m.cont ? '' : ' world');
-      const best = store.best[m.key];
+      const best = store.best[gk(m.key)];
       const W = m.cont ? 160 : 320, H = m.cont ? 100 : 160;
       b.innerHTML = `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>
         <div class="info"><div class="name">${m.name}</div>
-        <div class="count">${m.cont ? m.pool.length + ' countries' : '10 random flags from ' + m.pool.length + ' countries'}</div>
+        <div class="count">${m.cont ? m.pool.length + ' countries' : '10 random ' + (G.game === 'pie' ? 'pies' : 'flags') + ' from ' + m.pool.length + ' countries'}</div>
         <div class="best ${best ? '' : 'none'}">${best ? 'Best ' + best.score + ' pts · ' + best.correct + '/10' : 'Not played yet'}</div></div>`;
       const proj = makeProjection(m, W, H, 4), pth = d3.geoPath(proj);
       d3.select(b.querySelector('svg')).selectAll('path').data(feats).join('path')
@@ -855,6 +969,18 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   function show(id) {
     ['home', 'game', 'results', 'log', 'lobby', 'podium'].forEach(s => { $(s).hidden = s !== id; });
   }
+  function setGame(game) {
+    G.game = store.game = game; save();
+    const pie = game === 'pie';
+    $('gameFlag').classList.toggle('on', !pie); $('gamePie').classList.toggle('on', pie);
+    $('gameFlag').setAttribute('aria-checked', String(!pie)); $('gamePie').setAttribute('aria-checked', String(pie));
+    $('tagline').textContent = pie ? 'See how much of each color a flag has, then find its country. Ten pies a round.'
+      : 'See the flag, find the country on the map. Ten flags a round.';
+    $('howStep1').innerHTML = pie ? '<i>1</i> Read the <b>color pie</b>' : '<i>1</i> Look at the <b>flag</b>';
+    renderHome();
+  }
+  $('gameFlag').onclick = () => setGame('flag');
+  $('gamePie').onclick = () => { setGame('pie'); ensurePies(); };
   function setHomeTab(multi) {
     $('tabSolo').classList.toggle('on', !multi); $('tabMulti').classList.toggle('on', multi);
     $('tabSolo').setAttribute('aria-selected', String(!multi)); $('tabMulti').setAttribute('aria-selected', String(multi));
@@ -887,7 +1013,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       const top = Math.max(...games.map(g => g.score));
       const total = games.reduce((s, g) => s + g.score, 0);
       return `<section class="log-day"><header><h3>${label(k)}</h3><small>${games.length} round${games.length > 1 ? 's' : ''} · best ${top} · total ${total} pts</small></header>
-        <ol>${games.map(g => `<li class="${g.score === top ? 'top' : ''}"><span class="t">${time(g.at)}</span><span class="m">${MODE_NAME[g.mode] || g.mode}${g.mp ? ` · ${ord(g.place)} of ${g.mp}` : ''}</span><span>${g.correct}/10</span><span class="s">${g.score} pts</span></li>`).join('')}</ol></section>`;
+        <ol>${games.map(g => `<li class="${g.score === top ? 'top' : ''}"><span class="t">${time(g.at)}</span><span class="m">${g.game === 'pie' ? 'Color Pie · ' : ''}${MODE_NAME[g.mode] || g.mode}${g.mp ? ` · ${ord(g.place)} of ${g.mp}` : ''}</span><span>${g.correct}/10</span><span class="s">${g.score} pts</span></li>`).join('')}</ol></section>`;
     }).join('');
   }
   function openLog(from) { logFrom = from; renderLog(); show('log'); $('log').scrollTop = 0; }
@@ -1098,7 +1224,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }).observe($('mapWrap'));
 
   /* ---------- game ---------- */
-  const G = { mode: MODES[0], queue: [], i: 0, sel: null, wrong: null, right: null, phase: 'pick', score: 0, results: [], t0: 0 };
+  const G = { game: store.game === 'pie' ? 'pie' : 'flag', mode: MODES[0], queue: [], i: 0, sel: null, wrong: null, right: null, phase: 'pick', score: 0, results: [], t0: 0 };
 
   function sample(arr, n) {
     const a = arr.slice();
@@ -1107,12 +1233,13 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }
 
   // Ten flags, skipping ones seen recently (this browser's rounds plus, in a room, the room's rounds).
-  function pickFresh(mode, extra) {
-    const recent = new Set([...((store.recent && store.recent[mode.key]) || []), ...(extra || [])]);
+  function pickFresh(mode, extra, rk) {
+    rk = rk || gk(mode.key);
+    const recent = new Set([...((store.recent && store.recent[rk]) || []), ...(extra || [])]);
     let queue = sample(mode.pool.filter(c => !recent.has(c.id)), ROUND);
     if (queue.length < ROUND) {
       // not enough unseen flags: top up with the ones seen longest ago
-      const order = [...((store.recent && store.recent[mode.key]) || []), ...(extra || [])].reverse();
+      const order = [...((store.recent && store.recent[rk]) || []), ...(extra || [])].reverse();
       const rest = mode.pool.filter(c => !queue.includes(c)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       queue = queue.concat(rest.slice(0, ROUND - queue.length));
       queue = sample(queue, queue.length);
@@ -1120,13 +1247,15 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     return queue.map(c => c.id);
   }
 
-  function startGame(mode) {
+  async function startGame(mode) {
+    if (G.game === 'pie') await ensurePies();
     // Skip flags from your recent rounds in this mode so the same countries don't keep coming back.
-    const recent = new Set((store.recent && store.recent[mode.key]) || []);
-    let queue = pickFresh(mode).map(id => BY_ID[id]);
+    const rk = gk(mode.key);
+    const recent = new Set((store.recent && store.recent[rk]) || []);
+    let queue = pickFresh(mode, null, rk).map(id => BY_ID[id]);
     store.recent = store.recent || {};
     const keep = Math.max(0, Math.min(60, mode.pool.length - ROUND));
-    store.recent[mode.key] = queue.map(c => c.id).concat([...recent]).slice(0, keep);
+    store.recent[rk] = queue.map(c => c.id).concat([...recent]).slice(0, keep);
     save();
     Object.assign(G, { mode, queue, i: 0, score: 0, results: [], mp: false, mpRound: null });
     $('game').classList.remove('mp');
@@ -1140,9 +1269,12 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   function nextFlag(first) {
     Object.assign(G, { sel: null, wrong: null, right: null, phase: 'pick', t0: performance.now() });
     const c = G.queue[G.i];
-    $('flagImg').src = flagURL(c.cc);
+    const pie = G.game === 'pie';
+    $('flagSticker').classList.toggle('pie', pie);
+    if (pie) { $('flagImg').removeAttribute('src'); drawPie(c.id); } else $('flagImg').src = flagURL(c.cc);
+    $('revealSticker').hidden = true;
     const st = $('flagSticker'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop');
-    $('flagLabel').textContent = `Flag ${G.i + 1} of ${ROUND}`;
+    $('flagLabel').textContent = `${G.game === 'pie' ? 'Colors' : 'Flag'} ${G.i + 1} of ${ROUND}`;
     const rr = RARITY[c.tier];
     $('rarity').dataset.tier = c.tier;
     $('rarity').innerHTML = `<span class="pips" aria-hidden="true">${'<i></i>'.repeat(4)}</span>${rr.label} · ${rr.pts} pts`;
@@ -1172,13 +1304,16 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   function paintAnswer() {
     const a = $('answer'); a.className = 'answer';
     const r = G.results[G.i];
+    const showFlag = G.game === 'pie' && G.phase === 'feedback' && r;
+    $('revealSticker').hidden = !showFlag;
+    if (showFlag) $('revealImg').src = flagURL(BY_ID[r.id].cc);
     if (G.phase === 'feedback' && r) {
       if (r.ok) {
         a.classList.add('right');
-        a.innerHTML = `<div class="fb"><span class="big">Correct! That's ${BY_ID[r.id].name}</span><span class="sm">+${r.pts} points: ${r.base} ${RARITY[BY_ID[r.id].tier].label.toLowerCase()} country${r.bonus ? ` + ${r.bonus} speed` : ''}</span></div>`;
+        a.innerHTML = `<div class="fb"><span class="big">${r.pick && r.pick !== r.id ? `Counts! ${BY_ID[r.pick].name} has the same colors as ${BY_ID[r.id].name}` : `Correct! That's ${BY_ID[r.id].name}`}</span><span class="sm">+${r.pts} points: ${r.base} ${RARITY[BY_ID[r.id].tier].label.toLowerCase()} country${r.bonus ? ` + ${r.bonus} speed` : ''}</span></div>`;
       } else {
         a.classList.add('wrong');
-        a.innerHTML = `<div class="fb"><span class="big">This is the flag of ${BY_ID[r.id].name}</span></div>`;
+        a.innerHTML = `<div class="fb"><span class="big">${G.game === 'pie' ? 'These are the colors of' : 'This is the flag of'} ${BY_ID[r.id].name}</span></div>`;
       }
       if (G.mp && G.mpLine) a.querySelector('.fb').insertAdjacentHTML('beforeend', `<div class="mpline">${G.mpLine}</div>`);
     } else if (G.mp && G.phase === 'wait') {
@@ -1189,7 +1324,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       a.classList.add('has');
       a.innerHTML = `<span class="tag">Your pick</span><span class="pick">${BY_ID[G.sel].name}</span>`;
     } else {
-      a.innerHTML = `<span class="hint">Tap the country this flag belongs to</span>`;
+      a.innerHTML = `<span class="hint">Tap the country ${G.game === 'pie' ? 'these colors belong to' : 'this flag belongs to'}</span>`;
     }
   }
 
@@ -1230,7 +1365,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     }
     if (!G.sel) return;
     const c = G.queue[G.i];
-    const ok = G.sel === c.id;
+    const ok = isRight(G.sel, c);
     const secs = (performance.now() - G.t0) / 1000;
     const bonus = ok ? Math.max(0, Math.round(50 - secs * 3)) : 0;
     const base = ok ? RARITY[c.tier].pts : 0;
@@ -1270,21 +1405,21 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }
 
   function finish() {
-    const key = G.mode.key;
+    const key = gk(G.mode.key);
     const correct = G.results.filter(r => r.ok).length;
     const prev = store.best[key];
     const isBest = !prev || G.score > prev.score;
     const entry = { score: G.score, correct, at: Date.now() };
     if (isBest) store.best[key] = entry;
     (store.history[key] = store.history[key] || []).unshift(entry);
-    store.log.unshift({ ...entry, mode: key });
+    store.log.unshift({ ...entry, mode: G.mode.key, game: G.game });
     store.log = store.log.slice(0, 2000);
     store.history[key] = store.history[key].slice(0, 8);
     save();
 
     const head = $('resHead');
     const msg = correct === 10 ? 'A perfect round.' : correct >= 8 ? 'Well travelled.' : correct >= 5 ? 'A solid trip.' : 'Every map starts blank.';
-    head.innerHTML = `<div class="modename">${G.mode.name} · ${msg}</div>
+    head.innerHTML = `<div class="modename">${G.game === 'pie' ? 'Color Pie · ' : ''}${G.mode.name} · ${msg}</div>
       <div class="pts">${G.score} <small>pts</small></div>
       <div class="frac">${correct} of ${ROUND} flags right</div>
       <div class="prev">${isBest ? (prev ? `Previous best: ${prev.score} pts` : 'First round in this mode') : `Best: ${prev.score} pts · ${prev.correct}/10`}</div>
@@ -1463,6 +1598,8 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const slots = ids.map(id => `<div class="lp">${avatar(players[id])}<div class="nm">${esc(players[id].name)}${id === MP.uid ? ' (you)' : ''}<small>${id === (players[room.host] ? room.host : ids[0]) ? 'Host' : 'Ready'}</small></div></div>`);
     while (slots.length < MP_MAX) slots.push('<div class="lp empty"><div class="nm">Open spot</div></div>');
     $('lobbyPlayers').innerHTML = slots.join('');
+    $('gameChips').innerHTML = ['flag', 'pie'].map(k => `<button data-k="${k}" class="${(room.game || 'flag') === k ? 'on' : ''}" ${MP.isHost ? '' : 'disabled'}>${GAME_NAME[k]}</button>`).join('');
+    $('gameChips').querySelectorAll('button').forEach(b => { b.onclick = () => { if (!MP.isHost) return; MP.ref.child('game').set(b.dataset.k); if (b.dataset.k === 'pie') ensurePies(); }; });
     $('modeChips').innerHTML = MODES.map(m => `<button data-k="${m.key}" class="${m.key === room.mode ? 'on' : ''}" ${MP.isHost ? '' : 'disabled'}>${m.name}</button>`).join('');
     $('modeChips').querySelectorAll('button').forEach(b => { b.onclick = () => MP.isHost && MP.ref.child('mode').set(b.dataset.k); });
     const sb = $('startBtn');
@@ -1473,10 +1610,11 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   $('startBtn').onclick = () => {
     const room = MP.room; if (!room || !MP.isHost) return;
     const mode = MODES.find(m => m.key === room.mode) || MODES[0];
-    const queue = pickFresh(mode, (room.recent && room.recent[mode.key]) || []);
+    const rk = gk(mode.key, room.game), rr = (room.recent && room.recent[rk]) || [];
+    const queue = pickFresh(mode, rr, rk);
     const keep = Math.max(0, Math.min(60, mode.pool.length - ROUND));
-    const recent = queue.concat(((room.recent && room.recent[mode.key]) || []).filter(id => !queue.includes(id))).slice(0, keep);
-    MP.ref.update({ state: 'play', round: (room.round || 0) + 1, queue, i: 0, phase: 'pick', t0: TS(), revealAt: null, answers: null, ['recent/' + mode.key]: recent });
+    const recent = queue.concat(rr.filter(id => !queue.includes(id))).slice(0, keep);
+    MP.ref.update({ state: 'play', round: (room.round || 0) + 1, queue, i: 0, phase: 'pick', t0: TS(), revealAt: null, answers: null, ['recent/' + rk]: recent });
   };
   $('shareBtn').onclick = async () => {
     const url = location.origin + location.pathname + '?room=' + MP.code;
@@ -1502,6 +1640,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   }
 
   function mpSync(room, ids) {
+    // the colour pies are measured on this phone before the first one can be shown
+    if (room.game === 'pie' && !piesDone) { ensurePies().then(() => { if (MP.room) mpOnRoom(MP.room); }); return; }
+    G.game = room.game === 'pie' ? 'pie' : 'flag';
     const mode = MODES.find(m => m.key === room.mode) || MODES[0];
     const fresh = G.mpRound !== room.round || !G.mp;
     if (fresh) {
@@ -1539,7 +1680,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     if (G.phase !== 'pick') return;
     const c = G.queue[G.i];
     const secs = Math.max(0, (now() - room.t0) / 1000);
-    const ok = !!G.sel && G.sel === c.id;
+    const ok = isRight(G.sel, c);
     const base = ok ? RARITY[c.tier].pts : 0;
     const bonus = ok ? Math.max(0, Math.round(50 - secs * 3)) : 0;
     G.phase = 'wait';
@@ -1577,7 +1718,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       return `<div class="pr ${cls}">${avatar(p)}<div><b>${esc(p.name)}</b><span>${what}</span></div></div>`;
     }).join('');
     // a pin for every wrong pick, mine included, so the map reads the same for everyone; right picks are told by the cards
-    G.mpPicks = ids.filter(id => ans[id] && ans[id].pick && BY_ID[ans[id].pick] && ans[id].pick !== c.id).map(id => {
+    G.mpPicks = ids.filter(id => ans[id] && ans[id].pick && BY_ID[ans[id].pick] && !ans[id].ok).map(id => {
       const p = room.players[id];
       return { cid: ans[id].pick, color: MP_COLORS[p.color] || MP_COLORS[0], ch: id === MP.uid ? 'You' : (p.name || '?').trim().charAt(0).toUpperCase() || '?' };
     });
@@ -1650,11 +1791,11 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const key = MP.code + ':' + room.round;
     if (MP.logged !== key && t[MP.uid] != null) {
       MP.logged = key;
-      store.log.unshift({ score: t[MP.uid], correct: ok[MP.uid], at: Date.now(), mode: mode.key, mp: ids.length, place: myPlace });
+      store.log.unshift({ score: t[MP.uid], correct: ok[MP.uid], at: Date.now(), mode: mode.key, game: room.game === 'pie' ? 'pie' : 'flag', mp: ids.length, place: myPlace });
       save();
     }
     const msg = ids.length < 2 ? 'Solo room' : myPlace === 1 ? 'You won!' : `You came ${ord(myPlace)}`;
-    $('podHead').innerHTML = `<div class="modename">${mode.name} · room ${MP.code}</div>
+    $('podHead').innerHTML = `<div class="modename">${room.game === 'pie' ? 'Color Pie · ' : ''}${mode.name} · room ${MP.code}</div>
       <div class="pts">${esc(msg)}</div>
       <div class="frac">${t[MP.uid] || 0} pts · ${ok[MP.uid] || 0} of ${ROUND} flags right</div>
       ${myPlace === 1 && ids.length > 1 ? '<div class="stamp">Top of<br>the map!</div>' : ''}`;
@@ -1716,7 +1857,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 
   paintSound();
   paintNight();
-  renderHome();
+  setGame(G.game);
+  // measure the colour pies quietly in the background so Color Pie starts at once
+  setTimeout(ensurePies, 1500);
   show('home');
   mpBoot();
 })();
