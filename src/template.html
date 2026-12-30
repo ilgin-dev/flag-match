@@ -702,8 +702,12 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   const FLAGS = JSON.parse(document.getElementById('flag-data').textContent);
   const NAME_FIX = { 'Kosovo': 'XK', 'Somaliland': '706', 'N. Cyprus': '196' };
 
+  // Israel and Palestine are drawn as one country, Palestine
+  const MERGE_INTO = { '376': '275' };
+  const mergeGeoms = TOPO.objects.countries.geometries.filter(g => g.id === '275' || MERGE_INTO[g.id] === '275');
   const feats = topojson.feature(TOPO, TOPO.objects.countries).features
-    .filter(f => f.properties.name !== 'Antarctica');
+    .filter(f => f.properties.name !== 'Antarctica' && !MERGE_INTO[f.id] && f.id !== '275');
+  feats.push({ type: 'Feature', id: '275', properties: { name: 'Palestine' }, geometry: topojson.merge(TOPO, mergeGeoms) });
   feats.forEach((f, i) => {
     const id = f.id || NAME_FIX[f.properties.name];
     f.cid = id && META[id] && FLAGS[META[id][0]] ? id : null;
