@@ -171,11 +171,11 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 .rarity[data-tier="3"] { background: var(--wheat-2); }
 .rarity[data-tier="4"] { background: var(--wheat); }
 .flag-sticker {
-  height: clamp(66px, 16vh, 150px); aspect-ratio: 4 / 3; max-width: 100%;
+  width: min(100%, calc(clamp(66px, 16vh, 150px) * 4 / 3)); aspect-ratio: 4 / 3; height: auto; flex: none;
   border: 2.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--paper-3);
   box-shadow: 4px 4px 0 var(--hard); transform: rotate(-2deg); transition: transform .25s ease;
 }
-.flag-sticker img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.flag-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .flag-sticker.pop { animation: pop .35s ease; }
 @keyframes pop { 0% { transform: rotate(-2deg) scale(.6); } 70% { transform: rotate(1deg) scale(1.06); } 100% { transform: rotate(-2deg) scale(1); } }
 
@@ -222,6 +222,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 #map .mark-ring { fill: none; stroke: var(--reveal); stroke-width: 3px; transform-box: fill-box; transform-origin: center; animation: ring 1.3s ease-out infinite; }
 #map .mark-halo { fill: none; stroke: var(--ink); stroke-width: 2.5px; }
 #map .mark-core { fill: var(--reveal); stroke: var(--ink); stroke-width: 1.5px; }
+#map .mark-tag { pointer-events: none; }
+#map .mark-tag rect { fill: var(--reveal); stroke: var(--ink); stroke-width: 2px; }
+#map .mark-tag text { font: 800 12px var(--font-body); fill: var(--ink); text-anchor: middle; }
 @keyframes ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 .ic-collapse { display: none; }
 #game.mapfull .ic-collapse { display: inline; }
@@ -236,7 +239,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
 }
 #game.mapfull .flag-stack { gap: 4px; }
-#game.mapfull .flag-sticker { height: 52px; box-shadow: 3px 3px 0 var(--hard); transition: height .2s ease, transform .25s ease; }
+#game.mapfull .flag-sticker { width: 70px; height: auto; box-shadow: 3px 3px 0 var(--hard); transition: height .2s ease, transform .25s ease; }
 /* in full screen the flag card is a button that leaves full screen */
 #game.mapfull .flag-card { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 #game.mapfull .flag-card img { pointer-events: none; -webkit-touch-callout: none; }
@@ -592,7 +595,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         <div class="mp-timer" id="mpTimer" aria-live="off"><span class="bar"><b id="mpTimerFill"></b></span><span id="mpTimerTxt"></span></div>
         <div class="rarity" id="rarity"></div>
         <div class="flag-sticker" id="flagSticker"><img id="flagImg" alt="Mystery flag"></div>
-        <div class="zoom-tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg><span>Tap to see it big</span></div>
+        <div class="zoom-tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg><span>Tap to exit full screen</span></div>
       </div>
       <svg class="orn" aria-hidden="true"><use href="#flower"/></svg>
     </div>
@@ -893,8 +896,10 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
   gMark.append('circle').attr('class', 'mark-ring').attr('r', 18);
   gMark.append('circle').attr('class', 'mark-halo').attr('r', 11);
   gMark.append('circle').attr('class', 'mark-core').attr('r', 5);
+  const gMarkTag = gMark.append('g').attr('class', 'mark-tag').attr('transform', 'translate(0,26)');
+  gMarkTag.append('rect'); gMarkTag.append('text').attr('dy', '0.35em');
   let zoom, mapW = 0, mapH = 0, mapVW = 0, curK = 1, curT = d3.zoomIdentity, pathGen, proj, homeT = d3.zoomIdentity;
-  let gesturing = false, pendingBuild = false, markXY = null, pickPins = [];
+  let mapExt = [[0, 0], [1, 1]], gesturing = false, pendingBuild = false, markXY = null, pickPins = [];
   const gPicks = svg.append('g').attr('class', 'picks');
   const DOT_R = 4.5;
 
@@ -928,14 +933,26 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       .attr('data-tone', d => d.tone)
       .attr('class', d => 'land ' + (inMode(d) ? 'active' : 'muted'))
       .on('click', (e, d) => onPick(d));
-    const small = feats.filter(d => inMode(d) && pathGen.area(d) < 14);
+    // one dot per tiny country (a big country's stray islet, like Australia's Ashmore Reef, gets none)
+    const areaOf = {}; feats.forEach(d => { if (d.cid) areaOf[d.cid] = (areaOf[d.cid] || 0) + pathGen.area(d); });
+    const small = [...new Map(feats.filter(d => inMode(d) && areaOf[d.cid] < 14).map(d => [d.cid, d])).values()];
     gDots.selectAll('circle').data(small, d => d.cid + d.properties.name).join('circle')
       .attr('class', 'dot')
-      .attr('cx', d => pathGen.centroid(d)[0]).attr('cy', d => pathGen.centroid(d)[1])
+      .attr('cx', d => (answerAnchor(d.cid) || pathGen.centroid(d))[0]).attr('cy', d => (answerAnchor(d.cid) || pathGen.centroid(d))[1])
       .on('click', (e, d) => onPick(d));
     const maxK = G.mode.cont ? 24 : 48;
+    // let the player pan far enough to reach every country of the mode, islands off the box edge included
+    let [ex0, ey0, ex1, ey1] = [0, 0, mapVW, mapH];
+    [...new Set(feats.filter(inMode).map(d => d.cid))].forEach(cid => {
+      const xy = answerAnchor(cid); if (!xy) return;
+      ex0 = Math.min(ex0, xy[0] - 40); ex1 = Math.max(ex1, xy[0] + 40);
+      ey0 = Math.min(ey0, xy[1] - 40); ey1 = Math.max(ey1, xy[1] + 40);
+    });
+    // in full screen the flag card covers the top of the map: allow panning down past it
+    if ($('game').classList.contains('mapfull')) ey0 = Math.min(ey0, -100);
+    mapExt = [[ex0, ey0], [ex1, ey1]];
     zoom = d3.zoom().scaleExtent([1, maxK])
-      .extent([[0, 0], [mapW, mapH]]).translateExtent([[0, 0], [mapVW, mapH]])
+      .extent([[0, 0], [mapW, mapH]]).translateExtent(mapExt)
       .on('start', e => { if (e.sourceEvent) gesturing = true; })
       .on('zoom', e => {
         curT = e.transform; curK = curT.k;
@@ -952,14 +969,18 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     if (prev) {
       const k = Math.max(1, Math.min(maxK, prev.s / proj.scale()));
       const p = proj(prev.ll);
-      if (p) start = zoom.constrain()(d3.zoomIdentity.translate(mapW / 2 - p[0] * k, mapH / 2 - p[1] * k).scale(k), [[0, 0], [mapW, mapH]], [[0, 0], [mapVW, mapH]]);
+      if (p) start = zoom.constrain()(d3.zoomIdentity.translate(mapW / 2 - p[0] * k, mapH / 2 - p[1] * k).scale(k), [[0, 0], [mapW, mapH]], mapExt);
     }
     svg.call(zoom.transform, start);
     paintMap();
   }
 
   // Pin the right answer: the middle of the country's biggest piece of land.
+  // countries scattered over the ocean are pinned at their capital, not at their biggest atoll
+  const ANCHOR_LL = { ki: [173.03, 1.42], fm: [158.16, 6.92], mh: [171.38, 7.09], sb: [159.95, -9.43], tv: [179.2, -8.52], pw: [134.56, 7.5], to: [-175.2, -21.14], ws: [-171.76, -13.83], cv: [-23.6, 15.1], sc: [55.45, -4.62], mu: [57.55, -20.2], km: [43.33, -11.7], mv: [73.5, 4.17], bs: [-77.35, 25.06] };
   function answerAnchor(cid) {
+    const ll = BY_ID[cid] && ANCHOR_LL[BY_ID[cid].cc];
+    if (ll) { const xy = proj(ll); if (xy && isFinite(xy[0])) return xy; }
     let best = null, bestA = -1;
     feats.filter(f => f.cid === cid).forEach(f => {
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -977,8 +998,14 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       g.append('circle').attr('r', 11); g.append('text');
       return g;
     }).attr('transform', d => { const [x, y] = curT.apply(d.xy); return `translate(${x + d.dx},${y + d.dy})`; })
-      .each(function (d) { d3.select(this).select('circle').attr('fill', d.color); d3.select(this).select('text').text(d.ch); });
+      .each(function (d) { d3.select(this).select('circle').attr('fill', d.color).attr('r', d.ch.length > 1 ? 15 : 11); d3.select(this).select('text').text(d.ch).style('font-size', d.ch.length > 1 ? '10px' : null); });
     if (!markXY) { gMark.style('display', 'none'); return; }
+    const tagTxt = G.right && BY_ID[G.right] ? '✓ ' + BY_ID[G.right].name : '';
+    const tt = gMarkTag.select('text'); if (tt.text() !== tagTxt) {
+      tt.text(tagTxt);
+      const w = tt.node().getComputedTextLength() + 14;
+      gMarkTag.select('rect').attr('x', -w / 2).attr('y', -11).attr('width', w).attr('height', 22).attr('rx', 11);
+    }
     const [x, y] = curT.apply(markXY);
     gMark.style('display', null).attr('transform', `translate(${x},${y})`);
   }
@@ -999,7 +1026,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     pickPins = G.mp && G.phase === 'feedback' ? (G.mpPicks || []).map(p => {
       const xy = answerAnchor(p.cid); if (!xy) return null;
       const n = seen[p.cid] = (seen[p.cid] || 0) + 1;
-      return { xy, color: p.color, ch: p.ch, dx: (n - 1) * 22, dy: p.cid === G.right ? -34 : -16 };
+      return { xy, color: p.color, ch: p.ch, dx: (n - 1) * 24, dy: -16 };
     }).filter(Boolean) : [];
     placeMark();
   }
@@ -1009,7 +1036,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     if (!nodes.length) return;
     let [[x0, y0], [x1, y1]] = pathGen.bounds({ type: 'FeatureCollection', features: nodes });
     // only frame the part of the country that is on this map (Russia, the US and Fiji spill far off the edges)
-    x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, mapVW); y1 = Math.min(y1, mapH);
+    x0 = Math.max(x0, mapExt[0][0]); y0 = Math.max(y0, mapExt[0][1]); x1 = Math.min(x1, mapExt[1][0]); y1 = Math.min(y1, mapExt[1][1]);
     const dx = Math.max(x1 - x0, 1), dy = Math.max(y1 - y0, 1);
     const k = Math.max(1, Math.min(G.mode.cont ? 5 : 7, .45 / Math.max(dx / mapW, dy / mapH)));
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -1142,7 +1169,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
         a.innerHTML = `<div class="fb"><span class="big">Correct! That's ${BY_ID[r.id].name}</span><span class="sm">+${r.pts} points: ${r.base} ${RARITY[BY_ID[r.id].tier].label.toLowerCase()} country${r.bonus ? ` + ${r.bonus} speed` : ''}</span></div>`;
       } else {
         a.classList.add('wrong');
-        a.innerHTML = `<div class="fb"><span class="big">This is the flag of ${BY_ID[r.id].name}</span><span class="sm">${r.pick ? `You picked <s>${BY_ID[r.pick].name}</s>.` : 'Time ran out.'} ${BY_ID[r.id].name} is pinned on the map.</span></div>`;
+        a.innerHTML = `<div class="fb"><span class="big">This is the flag of ${BY_ID[r.id].name}</span></div>`;
       }
       if (G.mp && G.mpLine) a.querySelector('.fb').insertAdjacentHTML('beforeend', `<div class="mpline">${G.mpLine}</div>`);
     } else if (G.mp && G.phase === 'wait') {
@@ -1477,12 +1504,13 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     }
     const ans = (room.answers && room.answers[room.i]) || {};
     if (G.mpFlag !== room.i) {
-      G.mpFlag = room.i; G.i = room.i; G.mpLine = ''; G.mpPicks = [];
+      G.mpFlag = room.i; G.i = room.i; G.mpLine = ''; G.mpPicks = []; G.mpSig = '';
       nextFlag(fresh);
       // a returning player who already answered this flag stays locked in
       if (ans[MP.uid]) { G.sel = ans[MP.uid].pick; G.phase = 'wait'; paintMap(); paintAnswer(); paintSubmit(); }
     }
     if (room.phase === 'reveal' && G.phase !== 'feedback') mpReveal(room, ans, ids);
+    else if (room.phase === 'reveal' && G.phase === 'feedback') mpRevealPaint(room, ans, ids); // late answers still show up
     paintMpBar(room, ans, ids);
     mpDuties();
   }
@@ -1516,19 +1544,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     const r = { id: c.id, pick: mine && mine.pick ? mine.pick : null, ok: !!(mine && mine.ok), pts: mine ? mine.pts : 0, base: mine ? mine.base : 0, bonus: mine ? mine.bonus : 0 };
     G.results[G.i] = r;
     Object.assign(G, { phase: 'feedback', right: c.id, wrong: r.ok ? null : r.pick, sel: r.pick });
-    const others = ids.filter(id => id !== MP.uid);
-    G.mpLine = others.map(id => {
-      const p = room.players[id], a = ans[id];
-      const nm = a && a.pick ? esc((BY_ID[a.pick] || {}).name || '?') : '';
-      const cls = !a || !a.pick ? 'no' : a.ok ? 'ok' : 'no';
-      const what = !a || !a.pick ? 'No answer' : a.ok ? `✓ ${nm} · +${a.pts}` : `✕ ${nm}`;
-      return `<div class="pr ${cls}">${avatar(p)}<div><b>${esc(p.name)}</b><span>${what}</span></div></div>`;
-    }).join('');
-    G.mpPicks = others.filter(id => ans[id] && ans[id].pick && BY_ID[ans[id].pick]).map(id => {
-      const p = room.players[id];
-      return { cid: ans[id].pick, color: MP_COLORS[p.color] || MP_COLORS[0], ch: (p.name || '?').trim().charAt(0).toUpperCase() || '?' };
-    });
-    paintMap(); paintAnswer(); paintDots(); paintSubmit();
+    mpRevealPaint(room, ans, ids);
     const card = $('flagCard');
     if (r.ok) { sfx.right(); flash(card, 'flash-right'); burst(card); }
     else {
@@ -1536,6 +1552,27 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       zoomToCountry(c.id);
     }
+  }
+
+  function mpRevealPaint(room, ans, ids) {
+    const c = G.queue[G.i];
+    const others = ids.filter(id => id !== MP.uid);
+    const sig = JSON.stringify([G.i, ids, ids.map(id => ans[id] && ans[id].pick)]);
+    if (sig === G.mpSig) return;
+    G.mpSig = sig;
+    G.mpLine = others.map(id => {
+      const p = room.players[id], a = ans[id];
+      const nm = a && a.pick ? esc((BY_ID[a.pick] || {}).name || '?') : '';
+      const cls = !a || !a.pick ? 'no' : a.ok ? 'ok' : 'no';
+      const what = !a || !a.pick ? 'No answer' : a.ok ? `✓ ${nm} · +${a.pts}` : `✕ ${nm}`;
+      return `<div class="pr ${cls}">${avatar(p)}<div><b>${esc(p.name)}</b><span>${what}</span></div></div>`;
+    }).join('');
+    // a pin for every wrong pick, mine included, so the map reads the same for everyone; right picks are told by the cards
+    G.mpPicks = ids.filter(id => ans[id] && ans[id].pick && BY_ID[ans[id].pick] && ans[id].pick !== c.id).map(id => {
+      const p = room.players[id];
+      return { cid: ans[id].pick, color: MP_COLORS[p.color] || MP_COLORS[0], ch: id === MP.uid ? 'You' : (p.name || '?').trim().charAt(0).toUpperCase() || '?' };
+    });
+    paintMap(); paintAnswer(); paintDots(); paintSubmit();
   }
 
   function mpAdvance(room) {
