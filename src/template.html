@@ -941,7 +941,10 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
     let [ex0, ey0, ex1, ey1] = [0, 0, mapVW, mapH];
     [...new Set(feats.filter(inMode).map(d => d.cid))].forEach(cid => {
       const xy = answerAnchor(cid); if (!xy) return;
-      ex0 = Math.min(ex0, xy[0] - 40); ex1 = Math.max(ex1, xy[0] + 40);
+      // a big country already shows plenty of land inside the frame (Russia in Europe): don't stretch the map for it
+      const [[bx0, by0], [bx1, by1]] = pathGen.bounds({ type: 'FeatureCollection', features: feats.filter(f => f.cid === cid) });
+      if (Math.min(bx1, mapVW) - Math.max(bx0, 0) > 60 && Math.min(by1, mapH) - Math.max(by0, 0) > 60) return;
+      ex0 = Math.min(ex0, xy[0] - 40); ex1 = Math.max(ex1, xy[0] + 80); // the zoom buttons sit on the right
       ey0 = Math.min(ey0, xy[1] - 40); ey1 = Math.max(ey1, xy[1] + 40);
     });
     // in full screen the flag card covers the top of the map: allow panning down past it
@@ -973,7 +976,7 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
 
   // Pin the right answer: the middle of the country's biggest piece of land.
   // countries scattered over the ocean are pinned at their capital, not at their biggest atoll
-  const ANCHOR_LL = { ki: [173.03, 1.42], fm: [158.16, 6.92], mh: [171.38, 7.09], sb: [159.95, -9.43], tv: [179.2, -8.52], pw: [134.56, 7.5], to: [-175.2, -21.14], ws: [-171.76, -13.83], cv: [-23.6, 15.1], sc: [55.45, -4.62], mu: [57.55, -20.2], km: [43.33, -11.7], mv: [73.5, 4.17], bs: [-77.35, 25.06] };
+  const ANCHOR_LL = { ki: [173.03, 1.42], fm: [158.16, 6.92], mh: [171.38, 7.09], sb: [159.95, -9.43], tv: [179.2, -8.52], pw: [134.56, 7.5], to: [-175.2, -21.14], ws: [-171.76, -13.83], cv: [-23.6, 15.1], sc: [55.45, -4.62], mu: [57.55, -20.2], km: [43.33, -11.7], mv: [73.5, 4.17], bs: [-77.35, 25.06], pf: [-149.57, -17.54], ck: [-159.78, -21.23], gl: [-45, 70] };
   function answerAnchor(cid) {
     const ll = BY_ID[cid] && ANCHOR_LL[BY_ID[cid].cc];
     if (ll) { const xy = proj(ll); if (xy && isFinite(xy[0])) return xy; }
