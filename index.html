@@ -946,7 +946,9 @@ button:focus-visible, .mode-card:focus-visible { outline: 3px solid var(--mounta
       .on('click', (e, d) => onPick(d));
     const maxK = G.mode.cont ? 24 : 48;
     // let the player pan far enough to reach every country of the mode, islands off the box edge included
-    let [ex0, ey0, ex1, ey1] = [0, 0, mapVW, mapH];
+    // free movement: the map can be pushed well past every edge (a third of the screen each way)
+    const padX = Math.max(mapW, mapH) * .35, padY = Math.max(mapW, mapH) * .35;
+    let [ex0, ey0, ex1, ey1] = [-padX, -padY, mapVW + padX, mapH + padY];
     [...new Set(feats.filter(inMode).map(d => d.cid))].forEach(cid => {
       const xy = answerAnchor(cid); if (!xy) return;
       // a big country already shows plenty of land inside the frame (Russia in Europe): don't stretch the map for it
